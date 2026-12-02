@@ -114,8 +114,9 @@ Set the preview client's `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET`, a preview-on
 Cloudflare Workers Builds builds `main` once with `npm run build`, then runs
 `npm run cf-deploy` to publish production and the named `staging` Preview using
 that build. Staging serves `https://staging-extensions.fossbilling.workers.dev`
-and uses `https://staging.api.fossbilling.foo`; both use their existing
-Workers. API-side cache invalidation targets the named directory Preview.
+and calls the API at `https://staging-api.fossbilling.workers.dev`. Worker
+subrequests to the API's custom Preview hostname returned Cloudflare error
+`1053`. API-side cache invalidation targets the named directory Preview.
 Other branch Previews use normal cache expiry and invalidate their own cache
 after directory edits.
 
