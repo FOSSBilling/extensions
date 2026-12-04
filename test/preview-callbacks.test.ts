@@ -32,11 +32,17 @@ describe('Preview callback reconciliation', () => {
           result: [
             {
               name: 'staging',
-              urls: ['https://staging-extensions.fossbilling.workers.dev'],
+              urls: [
+                'https://staging.extensions.fossbilling.foo',
+                'https://staging-extensions.fossbilling.workers.dev',
+              ],
             },
             {
               name: 'feature/test',
-              urls: ['https://feature-test-extensions.fossbilling.workers.dev'],
+              urls: [
+                'https://feature-test.extensions.fossbilling.foo',
+                'https://feature-test-extensions.fossbilling.workers.dev',
+              ],
             },
             { name: 'feature/unroutable', urls: [] },
             {
