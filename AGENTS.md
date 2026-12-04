@@ -13,7 +13,7 @@ This repository powers the FOSSBilling extension directory using Astro, TypeScri
 
 ## Build, Test, and Development Commands
 
-Use Node.js 24, matching CI.
+Use Node.js 24.22 or newer in the Node.js 24 line, matching CI.
 
 - `npm ci`: install dependencies from the committed lockfile.
 - `cp .dev.vars.example .dev.vars`: initialize local configuration.
@@ -21,10 +21,12 @@ Use Node.js 24, matching CI.
 - `npm run check`: run Astro and TypeScript diagnostics.
 - `npm test`: run the Vitest suite.
 - `npm run format:check`: check Prettier formatting; `npm run format` applies it.
-- `npm run build`: create the production build.
+- `npm run build`: create the production Worker build in `.cloudflare/output/`.
 - `npm run api:check`: regenerate the API client and verify it matches tracked files.
 
 Run all CI checks before submitting changes. Use `npm run api:update` to refresh the contract and client, or `npm run api:generate` to regenerate from the existing contract. Avoid manual edits to generated clients.
+
+Use exact action tags and regenerate `.github/workflows/actions.lock` with `gh actions-lock` after changing workflow dependencies. Reusable workflows use a full commit SHA.
 
 ## Coding Style & Naming Conventions
 
@@ -40,4 +42,4 @@ Recent commits use short, imperative descriptions such as `Streamline the extens
 
 ## Security & Configuration
 
-Keep secrets in local `.dev.vars` or Cloudflare secret bindings. Never commit credentials. Consult `README.md` for authentication setup, shared API secrets, and local transport configuration.
+Worker bindings and deployment settings live in `cloudflare.config.ts`. Keep secrets in local `.dev.vars` or Cloudflare secret bindings. Never commit credentials. Consult `README.md` for authentication setup, shared API secrets, and local transport configuration.

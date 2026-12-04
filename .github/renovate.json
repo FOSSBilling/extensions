@@ -19,5 +19,16 @@
   "automergeSchedule": ["at any time"],
   "automergeStrategy": "squash",
   "postUpdateOptions": ["npmDedupe"],
-  "skipInstalls": false
+  "skipInstalls": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "gh extension install (?<depName>\\S+) --pin (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    }
+  ]
 }

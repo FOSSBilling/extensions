@@ -1,7 +1,8 @@
 name: Preview Authentication
 
 on:
-  check_run:
+  workflow_run:
+    workflows: ['CI/CD']
     types: [completed]
   delete:
   workflow_dispatch:
@@ -19,22 +20,22 @@ concurrency:
 jobs:
   callbacks:
     if: >-
-      github.event_name != 'check_run' ||
-      (github.event.check_run.app.slug == 'cloudflare-workers-and-pages' &&
-       github.event.check_run.name == 'Workers Builds: extensions' &&
-       github.event.check_run.conclusion == 'success')
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout trusted workflow code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@v7.0.1
         with:
           ref: main
           persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: '26'
+          node-version: '24'
       - name: Reconcile Preview callbacks
         run: node scripts/sync-preview-callbacks.ts
         env:
