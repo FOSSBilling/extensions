@@ -121,8 +121,9 @@ in this repository deploy branch Previews, except for the reserved `staging`
 branch. To deploy directly with `cf`, use
 `npm run cf-deploy` for production and staging or `npm run cf-preview` for the
 current branch. Make the organization's `CLOUDFLARE_ACCOUNT_ID` variable
-available to this repository and set a deployment-capable
-`CLOUDFLARE_API_TOKEN` secret in the `production` and `preview` GitHub environments.
+available to this repository. Deployments require a deployment-capable
+`CLOUDFLARE_API_TOKEN` and use the repository secret unless the target GitHub
+environment provides its own token.
 
 Staging serves `https://staging-extensions.fossbilling.workers.dev` and calls
 the API at `https://staging-api.fossbilling.workers.dev`. Worker
@@ -133,9 +134,9 @@ after directory edits.
 
 Use the `workers.dev` Preview URL for sign-in. The **Preview Authentication**
 workflow reconciles exact callbacks for those URLs after successful CI/CD push
-runs, on branch deletion, and hourly. For callback discovery, use a repository
-`CLOUDFLARE_API_TOKEN` Actions secret scoped to `extensions` with Individual
-Workers Metadata Read-Only. The auth service must set
+runs, on branch deletion, and hourly. Callback discovery uses the repository's
+`CLOUDFLARE_API_TOKEN` and requires Individual Workers Metadata Read-Only for
+`extensions`. The auth service must set
 `EXTENSIONS_PREVIEW_CLIENT_ID` to this client.
 It accepts updates only from the trusted workflow on `main`, authenticated through
 GitHub Actions OIDC.
