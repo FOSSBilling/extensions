@@ -48,7 +48,7 @@ For broader discussion, join the FOSSBilling community on [Discord](https://foss
 
 Astro site on Cloudflare Workers. Extension data comes from the [`FOSSBilling/api`](https://github.com/FOSSBilling/api) repo's `/extensions/v2` service via the generated client in `src/lib/api/generated/extensions-v2`. Sign-in is delegated to `auth.fossbilling.net` via OAuth2/OIDC.
 
-Install dependencies with Node.js 24.22 or newer in the Node.js 24 line:
+Install dependencies with Node.js 26.12 or newer in the Node.js 26 line:
 
 ```bash
 npm ci

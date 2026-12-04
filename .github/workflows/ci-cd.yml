@@ -28,7 +28,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - name: Install Dependencies
@@ -60,7 +60,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - name: Install Dependencies
@@ -116,7 +116,7 @@ jobs:
     uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
     with:
       mode: preview
-      node-version: '24'
+      node-version: '26'
       prebuilt: true
       cf-mode: preview
       build-result: ${{ needs.build.result }}
@@ -149,7 +149,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - name: Install Dependencies
@@ -191,7 +191,7 @@ jobs:
     uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
     with:
       mode: production
-      node-version: '24'
+      node-version: '26'
       prebuilt: true
       environment: production
       worker-name: extensions

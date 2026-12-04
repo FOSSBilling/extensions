@@ -13,7 +13,7 @@ This repository powers the FOSSBilling extension directory using Astro, TypeScri
 
 ## Build, Test, and Development Commands
 
-Use Node.js 24.22 or newer in the Node.js 24 line, matching CI.
+Use Node.js 26.12 or newer in the Node.js 26 line, matching CI.
 
 - `npm ci`: install dependencies from the committed lockfile.
 - `cp .dev.vars.example .dev.vars`: initialize local configuration.
