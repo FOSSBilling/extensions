@@ -74,13 +74,18 @@ Start the dev server:
 npm run dev
 ```
 
-Run the checks before pushing. CI runs the same suite on branch pushes and pull requests targeting `main`:
+Run the common checks before pushing. CI runs these on branch pushes and pull requests targeting `main`.
 
 ```bash
 npm run api:check    # generated client matches openapi/extensions-v2.json
 npm run format:check # prettier
 npm test             # vitest suite
 npm run check        # astro check
+```
+
+CI also builds and dry-runs the production Worker on pull requests targeting `main` and pushes to `main`.
+
+```bash
 npm run build        # production Worker Build Output in .cloudflare/output/
 npm exec -- cf deploy --prebuilt --dry-run --mode production
 ```
@@ -111,8 +116,9 @@ Set the preview client's `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET`, a preview-on
 **Previews Base**. Existing Previews need these secrets set individually.
 
 GitHub Actions builds production and Preview artifacts separately. Pushes to
-`main` deploy production and the named `staging` Preview. Other branches in this
-repository deploy branch Previews. To deploy directly with `cf`, use
+`main` deploy production and the named `staging` Preview. Pushes to other branches
+in this repository deploy branch Previews, except for the reserved `staging`
+branch. To deploy directly with `cf`, use
 `npm run cf-deploy` for production and staging or `npm run cf-preview` for the
 current branch. Make the organization's `CLOUDFLARE_ACCOUNT_ID` variable
 available to this repository and set a deployment-capable
