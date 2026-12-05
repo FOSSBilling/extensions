@@ -56,7 +56,6 @@ function isDirectoryJsonPage(value: unknown): value is {
 
 const CDN_ICON =
   'https://extensions-assets.fossbilling.net/extensions/019a0000-0000-7000-8000-000000000001/icons/11111111-1111-4111-8111-111111111111.png';
-const ARTIFACT_ID = '11111111-1111-4111-8111-111111111111';
 
 async function getPage(result: unknown[]) {
   vi.mocked(listExtensions).mockResolvedValue({
@@ -88,26 +87,35 @@ describe('directory icon resolution', () => {
   });
 
   it('resolves the package icon endpoint from the latest release', async () => {
+    // Two releases with the newest listed second: the semver-latest
+    // artifact must win, proving selection rather than array order.
+    const older = '11111111-1111-4111-8111-111111111111';
+    const newest = '22222222-2222-4222-8222-222222222222';
     const body = await getPage([
       {
         id: 'ext',
         name: 'Extension',
         description: 'Description',
-        version: '1.0',
+        version: '2.0',
         releases: [
           {
             tag: '1.0.0',
             date: '2026-01-01',
             download_url: 'https://example.test/download.zip',
             requires: { fossbilling: '>=0.6' },
-            artifact_id: ARTIFACT_ID,
+            artifact_id: older,
+          },
+          {
+            tag: '2.0.0',
+            date: '2026-02-01',
+            download_url: 'https://example.test/download.zip',
+            requires: { fossbilling: '>=0.6' },
+            artifact_id: newest,
           },
         ],
       },
     ]);
-    expect(body.result[0].optimized_icon_url).toBe(
-      `/package/${ARTIFACT_ID}/icon`,
-    );
+    expect(body.result[0].optimized_icon_url).toBe(`/package/${newest}/icon`);
   });
 
   it('leaves legacy external and missing icons unresolved', async () => {
