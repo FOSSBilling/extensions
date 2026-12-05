@@ -132,11 +132,12 @@ subrequests to the API's custom Preview hostname returned Cloudflare error
 Other branch Previews use normal cache expiry and invalidate their own cache
 after directory edits.
 
-Use the `workers.dev` Preview URL for sign-in. The **Preview Authentication**
-workflow reconciles exact callbacks for those URLs after successful CI/CD push
-runs, on branch deletion, and hourly. Callback discovery uses the repository's
-`CLOUDFLARE_API_TOKEN` and requires Individual Workers Metadata Read-Only for
-`extensions`. The auth service must set
+For sign-in, open the stable `workers.dev` URL for the branch or the named
+`staging` Preview (`https://<preview-slug>-extensions.fossbilling.workers.dev`).
+The **Preview Authentication** workflow registers callbacks for those stable URLs
+after successful CI/CD push runs, on branch deletion, and hourly. Callback
+discovery uses the repository's `CLOUDFLARE_API_TOKEN` and requires Individual
+Workers Metadata Read-Only for `extensions`. The auth service must set
 `EXTENSIONS_PREVIEW_CLIENT_ID` to this client.
 It accepts updates only from the trusted workflow on `main`, authenticated through
 GitHub Actions OIDC.
