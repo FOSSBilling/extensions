@@ -128,10 +128,11 @@ environment provides its own token.
 Staging serves `https://staging.extensions.fossbilling.foo` and calls the API at
 `https://staging-api.fossbilling.workers.dev`. Worker
 subrequests to the API's custom Preview hostname returned Cloudflare error
-`1053`. Keep `workers.dev` Preview URLs enabled because the staging API sends
-cache invalidation requests to `https://staging-extensions.fossbilling.workers.dev`.
-Other branch Previews use normal cache expiry and invalidate their own cache after
-directory edits.
+`1053`. The staging API sends cache invalidation to the named directory Preview.
+Keep the `workers.dev` alias enabled through the staging API cutover. Verify
+cache invalidation from the staging API on the custom host before retiring the
+alias. Other branch Previews use normal cache expiry and invalidate their own
+cache after directory edits.
 
 For sign-in, open the stable Preview URL for the branch or named `staging`
 Preview at `https://<preview-slug>.extensions.fossbilling.foo`. The stable
