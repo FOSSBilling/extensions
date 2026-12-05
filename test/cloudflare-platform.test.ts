@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getApplicationEnv } from '@/platform/cloudflare';
 
 const workerEnv = vi.hoisted(() => ({
+  ENVIRONMENT: 'production',
   EXTENSIONS_API_TRANSPORT: '',
   EXTENSIONS_API_BASE_URL: undefined as string | undefined,
   EXTENSIONS_API: undefined as { fetch: typeof fetch } | undefined,
@@ -10,6 +11,7 @@ const workerEnv = vi.hoisted(() => ({
 vi.mock('cloudflare:workers', () => ({ env: workerEnv }));
 
 beforeEach(() => {
+  workerEnv.ENVIRONMENT = 'production';
   workerEnv.EXTENSIONS_API_TRANSPORT = 'http';
   workerEnv.EXTENSIONS_API_BASE_URL = 'https://staging-api.example.test';
   workerEnv.EXTENSIONS_API = undefined;
@@ -18,6 +20,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Cloudflare API transport', () => {
+  it('bypasses the directory data cache in Previews', () => {
+    expect(getApplicationEnv().cacheDirectoryReads).toBe(true);
+    workerEnv.ENVIRONMENT = 'preview';
+    expect(getApplicationEnv().cacheDirectoryReads).toBe(false);
+  });
+
   it('calls native fetch with its global receiver', async () => {
     const request = new Request(
       'https://staging-api.example.test/extensions/v2',
