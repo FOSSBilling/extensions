@@ -1,16 +1,23 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getApplicationEnv } from '@/platform/cloudflare';
 
-vi.mock('cloudflare:workers', () => ({
-  env: {
-    EXTENSIONS_API_TRANSPORT: 'http',
-    EXTENSIONS_API_BASE_URL: 'https://staging-api.example.test',
-  },
+const workerEnv = vi.hoisted(() => ({
+  EXTENSIONS_API_TRANSPORT: '',
+  EXTENSIONS_API_BASE_URL: undefined as string | undefined,
+  EXTENSIONS_API: undefined as { fetch: typeof fetch } | undefined,
 }));
+
+vi.mock('cloudflare:workers', () => ({ env: workerEnv }));
+
+beforeEach(() => {
+  workerEnv.EXTENSIONS_API_TRANSPORT = 'http';
+  workerEnv.EXTENSIONS_API_BASE_URL = 'https://staging-api.example.test';
+  workerEnv.EXTENSIONS_API = undefined;
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('Cloudflare HTTP transport', () => {
+describe('Cloudflare API transport', () => {
   it('calls native fetch with its global receiver', async () => {
     const request = new Request(
       'https://staging-api.example.test/extensions/v2',
@@ -24,5 +31,37 @@ describe('Cloudflare HTTP transport', () => {
 
     const env = getApplicationEnv();
     await expect(env.extensionsApi.fetch(request)).resolves.toBe(response);
+  });
+
+  it('defaults the local API origin if .dev.vars omits it', () => {
+    workerEnv.EXTENSIONS_API_BASE_URL = undefined;
+    expect(getApplicationEnv().extensionsApi.baseUrl).toBe(
+      'https://api.fossbilling.net',
+    );
+  });
+
+  it('calls the Worker service binding with its receiver', async () => {
+    const response = new Response('{}');
+    const api = {
+      fetch: vi.fn(function (this: unknown) {
+        expect(this).toBe(api);
+        return Promise.resolve(response);
+      }),
+    };
+    workerEnv.EXTENSIONS_API_TRANSPORT = 'binding';
+    workerEnv.EXTENSIONS_API = api;
+
+    const request = new Request('https://api.fossbilling.net/extensions/v2');
+    await expect(
+      getApplicationEnv().extensionsApi.fetch(request),
+    ).resolves.toBe(response);
+    expect(api.fetch).toHaveBeenCalledWith(request, undefined);
+  });
+
+  it('reports a missing required Worker service binding', () => {
+    workerEnv.EXTENSIONS_API_TRANSPORT = 'binding';
+    expect(getApplicationEnv).toThrow(
+      'EXTENSIONS_API worker binding is required',
+    );
   });
 });

@@ -2,6 +2,7 @@
 dist/
 # generated types
 .astro/
+.cloudflare/
 
 # dependencies
 node_modules/
@@ -23,7 +24,7 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-# wrangler files
+# local Cloudflare files
 .wrangler
 .dev.vars*
 !.dev.vars.example

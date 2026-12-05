@@ -11,14 +11,17 @@ export function getApplicationEnv(): ApplicationEnv {
   const transport = parseExtensionsApiTransportMode(
     env.EXTENSIONS_API_TRANSPORT,
   );
+  const api = transport === 'binding' ? env.EXTENSIONS_API : undefined;
+  if (transport === 'binding' && !api) {
+    throw new Error('EXTENSIONS_API worker binding is required');
+  }
 
   return {
     extensionsApi: {
-      baseUrl: env.EXTENSIONS_API_BASE_URL,
-      fetch:
-        transport === 'binding'
-          ? (input, init) => env.EXTENSIONS_API.fetch(input, init)
-          : (input, init) => globalThis.fetch(input, init),
+      baseUrl: env.EXTENSIONS_API_BASE_URL ?? 'https://api.fossbilling.net',
+      fetch: api
+        ? (input, init) => api.fetch(input, init)
+        : (input, init) => globalThis.fetch(input, init),
     },
     authClientId: env.AUTH_CLIENT_ID,
     authClientSecret: env.AUTH_CLIENT_SECRET,
