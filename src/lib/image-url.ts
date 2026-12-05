@@ -1,5 +1,4 @@
 export const IMAGE_VARIANTS = {
-  icon: { width: 64, height: 64 },
   avatar: { width: 128, height: 128 },
 } as const;
 

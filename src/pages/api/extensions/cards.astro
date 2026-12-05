@@ -10,10 +10,9 @@ import { parseDirectoryFilters } from '@/lib/directory-filters';
 
 // Load-more fragment for the directory grids (see extension-directory.ts).
 // Renders the same ExtensionCard component as the server-rendered first
-// page, so card markup and server-signed icon URLs have exactly one source
-// of truth. The pagination envelope rides on the wrapper's data attributes;
-// the client parses cards out of the markup and dedupes by
-// [data-extension-id].
+// page, so card markup and icon URLs have exactly one source of truth. The
+// pagination envelope rides on the wrapper's data attributes; the client
+// parses cards out of the markup and dedupes by [data-extension-id].
 const parsed = parseDirectoryFilters(Astro.url.searchParams);
 
 let page: ExtensionListResponse | null = null;

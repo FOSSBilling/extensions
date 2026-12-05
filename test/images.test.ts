@@ -9,8 +9,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const ICON_REQUEST_URL =
-  'https://extensions.example.test/images/icon?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flogo.png';
+const AVATAR_REQUEST_URL =
+  'https://extensions.example.test/images/avatar?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flogo.png';
 
 async function requestContext(
   variant: string,
@@ -42,27 +42,29 @@ describe('image URLs', () => {
     expect(
       getOptimizedImageUrl(
         'https://raw.githubusercontent.com/fossbilling/extensions/logo.png?revision=1',
-        'icon',
+        'avatar',
         'signature',
       ),
     ).toBe(
-      '/images/icon?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Fextensions%2Flogo.png%3Frevision%3D1&sig=signature',
+      '/images/avatar?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Fextensions%2Flogo.png%3Frevision%3D1&sig=signature',
     );
     expect(
-      getOptimizedImageUrl('https://cdn.example.test/logo.png', 'icon'),
+      getOptimizedImageUrl('https://cdn.example.test/logo.png', 'avatar'),
     ).toBe('https://cdn.example.test/logo.png');
     expect(
       getOptimizedImageUrl(
         'https://extensions.fossbilling.org/logo.png',
-        'icon',
+        'avatar',
         'signature',
       ),
     ).toBe(
-      '/images/icon?src=https%3A%2F%2Fextensions.fossbilling.org%2Flogo.png&sig=signature',
+      '/images/avatar?src=https%3A%2F%2Fextensions.fossbilling.org%2Flogo.png&sig=signature',
     );
-    expect(getOptimizedImageUrl('javascript:alert(1)', 'icon')).toBeUndefined();
     expect(
-      getOptimizedImageUrl('https://user:secret@github.com/logo.png', 'icon'),
+      getOptimizedImageUrl('javascript:alert(1)', 'avatar'),
+    ).toBeUndefined();
+    expect(
+      getOptimizedImageUrl('https://user:secret@github.com/logo.png', 'avatar'),
     ).toBeUndefined();
     expect(getOptimizedImageUrl('  ', 'avatar')).toBeUndefined();
   });
@@ -70,7 +72,7 @@ describe('image URLs', () => {
   it('leaves long allowlisted URLs as direct browser requests', () => {
     const source = `https://raw.githubusercontent.com/fossbilling/extensions/${'a'.repeat(2040)}.png`;
 
-    expect(getOptimizedImageUrl(source, 'icon')).toBe(source);
+    expect(getOptimizedImageUrl(source, 'avatar')).toBe(source);
   });
 });
 
@@ -81,7 +83,7 @@ describe('image transformation route', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(response.status).toBe(307);
@@ -91,7 +93,7 @@ describe('image transformation route', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('requests the bounded icon transform and negotiates AVIF', async () => {
+  it('requests the bounded avatar transform and negotiates AVIF', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response('transformed image', {
         headers: { 'content-type': 'image/avif' },
@@ -100,7 +102,7 @@ describe('image transformation route', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(response.status).toBe(200);
@@ -117,8 +119,8 @@ describe('image transformation route', () => {
       'https://raw.githubusercontent.com/fossbilling/logo.png',
     );
     expect(options.cf?.image).toEqual({
-      width: 64,
-      height: 64,
+      width: 128,
+      height: 128,
       fit: 'scale-down',
       quality: 80,
       anim: false,
@@ -143,7 +145,7 @@ describe('image transformation route', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(response.status).toBe(200);
@@ -164,8 +166,8 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        'https://extensions.fossbilling.org/images/icon?src=https%3A%2F%2Fextensions.fossbilling.org%2Fassets%2Flogo.png',
+        'avatar',
+        'https://extensions.fossbilling.org/images/avatar?src=https%3A%2F%2Fextensions.fossbilling.org%2Fassets%2Flogo.png',
       ),
     );
 
@@ -182,8 +184,8 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        'https://extensions.fossbilling.org/images/icon?src=https%3A%2F%2Fextensions.fossbilling.org%2Fimages%2F%2569con%2F%3Fsrc%3Dhttps%253A%252F%252Fraw.githubusercontent.com%252Ffossbilling%252Flogo.png',
+        'avatar',
+        'https://extensions.fossbilling.org/images/avatar?src=https%3A%2F%2Fextensions.fossbilling.org%2Fimages%2F%2561vatar%2F%3Fsrc%3Dhttps%253A%252F%252Fraw.githubusercontent.com%252Ffossbilling%252Flogo.png',
       ),
     );
 
@@ -205,8 +207,8 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        ICON_REQUEST_URL,
+        'avatar',
+        AVATAR_REQUEST_URL,
         'image/avif,image/webp,image/*,*/*;q=0.8',
         {
           'if-none-match': '"image-version"',
@@ -243,8 +245,8 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        'https://extensions.example.test/images/icon?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flarge.png',
+        'avatar',
+        'https://extensions.example.test/images/avatar?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flarge.png',
       ),
     );
 
@@ -315,14 +317,14 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        'https://extensions.example.test/images/icon?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Ficon.svg',
+        'avatar',
+        'https://extensions.example.test/images/avatar?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Favatar.svg',
       ),
     );
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      'https://raw.githubusercontent.com/fossbilling/icon.svg',
+      'https://raw.githubusercontent.com/fossbilling/avatar.svg',
     );
   });
 
@@ -331,7 +333,7 @@ describe('image transformation route', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(response.status).toBe(307);
@@ -350,8 +352,8 @@ describe('image transformation route', () => {
 
     await handleImageRequest(
       await requestContext(
-        'icon',
-        ICON_REQUEST_URL,
+        'avatar',
+        AVATAR_REQUEST_URL,
         'image/avif;q=0,image/webp;q=0.8,image/*;q=0.5',
       ),
     );
@@ -375,8 +377,8 @@ describe('image transformation route', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        'https://extensions.example.test/images/icon?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flarge.png',
+        'avatar',
+        'https://extensions.example.test/images/avatar?src=https%3A%2F%2Fraw.githubusercontent.com%2Ffossbilling%2Flarge.png',
       ),
     );
 
@@ -385,20 +387,22 @@ describe('image transformation route', () => {
   });
 
   it('does not expose arbitrary variants', async () => {
-    const response = await handleImageRequest(
-      await requestContext(
-        'original',
-        'https://extensions.example.test/images/original?src=https%3A%2F%2Fcdn.example.test%2Fimage.png',
-      ),
-    );
+    for (const variant of ['original', 'icon']) {
+      const response = await handleImageRequest(
+        await requestContext(
+          variant,
+          `https://extensions.example.test/images/${variant}?src=https%3A%2F%2Fcdn.example.test%2Fimage.png`,
+        ),
+      );
 
-    expect(response.status).toBe(404);
+      expect(response.status).toBe(404);
+    }
   });
 
-  // Absent, tampered, and cross-variant signatures are three different
-  // tamper actions, but all die at the same signature gate before any cache
+  // Absent, tampered, and foreign signatures are three different tamper
+  // actions, but all die at the same signature gate before any cache
   // access or upstream fetch.
-  it('rejects absent, tampered, and cross-variant signatures before cache access or fetch', async () => {
+  it('rejects absent, tampered, and foreign signatures before cache access or fetch', async () => {
     const cache = stubEdgeCache(
       (key) => `${key.url}|${key.headers.get('accept')}`,
     );
@@ -406,21 +410,21 @@ describe('image transformation route', () => {
     vi.stubGlobal('fetch', fetchMock);
     const source = 'https://raw.githubusercontent.com/fossbilling/logo.png';
 
-    const unsigned = ICON_REQUEST_URL;
+    const unsigned = AVATAR_REQUEST_URL;
     const tampered = new URL(
-      (await getSignedImageUrl(source, 'icon', 'image-test-secret'))!,
-      ICON_REQUEST_URL,
+      (await getSignedImageUrl(source, 'avatar', 'image-test-secret'))!,
+      AVATAR_REQUEST_URL,
     );
     tampered.searchParams.set('sig', 'A'.repeat(43));
 
-    const crossVariant = new URL(
-      (await getSignedImageUrl(source, 'avatar', 'image-test-secret'))!,
-      ICON_REQUEST_URL,
+    const foreign = new URL(
+      (await getSignedImageUrl(source, 'avatar', 'other-test-secret'))!,
+      AVATAR_REQUEST_URL,
     );
 
-    for (const url of [unsigned, tampered.href, crossVariant.href]) {
+    for (const url of [unsigned, tampered.href, foreign.href]) {
       const response = await handleImageRequest({
-        params: { variant: 'icon' },
+        params: { variant: 'avatar' },
         locals: { env: { sessionSecret: 'image-test-secret' } } as App.Locals,
         request: new Request(url),
       });
@@ -445,10 +449,10 @@ describe('image transformation edge cache', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const first = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
     const second = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -472,21 +476,21 @@ describe('image transformation edge cache', () => {
 
     const source = 'https://raw.githubusercontent.com/fossbilling/logo.png';
     const aliases = [
-      `${ICON_REQUEST_URL}&nonce=one`,
-      `${ICON_REQUEST_URL}&nonce=two&extra=value`,
-      ICON_REQUEST_URL.replace('/images/icon?', '/images/%69con/?'),
-      `https://extensions.example.test/images/%69con/?nonce=3&%73rc=${encodeURIComponent(source)}`,
-      `${ICON_REQUEST_URL}&src=https%3A%2F%2Fgithub.com%2Fignored.png`,
-      `${ICON_REQUEST_URL}%23fragment-one`,
-      `${ICON_REQUEST_URL}%23fragment-two`,
-      `${ICON_REQUEST_URL}#unused`,
-      ICON_REQUEST_URL.replace('https%3A%2F%2Fraw.', 'https://raw.'),
-      `https://extensions.example.test/images/icon?src=${encodeURIComponent('https://RAW.GITHUBUSERCONTENT.COM:443/fossbilling/logo.png#unused')}`,
-      `https://extensions.example.test/images/icon?src=${source}`,
+      `${AVATAR_REQUEST_URL}&nonce=one`,
+      `${AVATAR_REQUEST_URL}&nonce=two&extra=value`,
+      AVATAR_REQUEST_URL.replace('/images/avatar?', '/images/%61vatar/?'),
+      `https://extensions.example.test/images/%61vatar/?nonce=3&%73rc=${encodeURIComponent(source)}`,
+      `${AVATAR_REQUEST_URL}&src=https%3A%2F%2Fgithub.com%2Fignored.png`,
+      `${AVATAR_REQUEST_URL}%23fragment-one`,
+      `${AVATAR_REQUEST_URL}%23fragment-two`,
+      `${AVATAR_REQUEST_URL}#unused`,
+      AVATAR_REQUEST_URL.replace('https%3A%2F%2Fraw.', 'https://raw.'),
+      `https://extensions.example.test/images/avatar?src=${encodeURIComponent('https://RAW.GITHUBUSERCONTENT.COM:443/fossbilling/logo.png#unused')}`,
+      `https://extensions.example.test/images/avatar?src=${source}`,
     ];
     for (const url of aliases) {
       const response = await handleImageRequest(
-        await requestContext('icon', url),
+        await requestContext('avatar', url),
       );
       expect(response.status).toBe(200);
       expect(await response.text()).toBe('transformed image');
@@ -495,10 +499,10 @@ describe('image transformation edge cache', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(cache.put).toHaveBeenCalledOnce();
     expect(cache.entries.size).toBe(1);
-    expect(cache.put.mock.calls[0][0].url).toBe(ICON_REQUEST_URL);
+    expect(cache.put.mock.calls[0][0].url).toBe(AVATAR_REQUEST_URL);
   });
 
-  it('keeps distinct sources, source queries, and variants separate', async () => {
+  it('keeps distinct sources and source queries separate', async () => {
     const cache = stubEdgeCache(
       (key) => `${key.url}|${key.headers.get('accept')}`,
     );
@@ -511,24 +515,20 @@ describe('image transformation edge cache', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const contexts = [
-      await requestContext('icon', ICON_REQUEST_URL),
-      await requestContext(
-        'icon',
-        ICON_REQUEST_URL.replace('logo.png', 'other.png'),
-      ),
-      await requestContext('icon', `${ICON_REQUEST_URL}%3Frevision%3D1`),
-      await requestContext('icon', `${ICON_REQUEST_URL}%3Frevision%3D2`),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
       await requestContext(
         'avatar',
-        ICON_REQUEST_URL.replace('/icon?', '/avatar?'),
+        AVATAR_REQUEST_URL.replace('logo.png', 'other.png'),
       ),
+      await requestContext('avatar', `${AVATAR_REQUEST_URL}%3Frevision%3D1`),
+      await requestContext('avatar', `${AVATAR_REQUEST_URL}%3Frevision%3D2`),
     ];
     for (const context of contexts) {
       expect((await handleImageRequest(context)).status).toBe(200);
     }
 
-    expect(fetchMock).toHaveBeenCalledTimes(5);
-    expect(cache.entries.size).toBe(5);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(cache.entries.size).toBe(4);
   });
 
   it('preserves validators on canonical cache lookups', async () => {
@@ -541,8 +541,10 @@ describe('image transformation edge cache', () => {
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    await handleImageRequest(await requestContext('icon', ICON_REQUEST_URL));
-    expect(cache.put.mock.calls[0][0].url).toBe(ICON_REQUEST_URL);
+    await handleImageRequest(
+      await requestContext('avatar', AVATAR_REQUEST_URL),
+    );
+    expect(cache.put.mock.calls[0][0].url).toBe(AVATAR_REQUEST_URL);
     cache.match.mockImplementationOnce(async (key: Request) => {
       expect(key.url).toBe(cache.put.mock.calls[0][0].url);
       expect(key.headers.get('if-none-match')).toBe('"version"');
@@ -554,8 +556,8 @@ describe('image transformation edge cache', () => {
 
     const response = await handleImageRequest(
       await requestContext(
-        'icon',
-        `${ICON_REQUEST_URL}&nonce=new`,
+        'avatar',
+        `${AVATAR_REQUEST_URL}&nonce=new`,
         'image/avif',
         {
           'if-none-match': '"version"',
@@ -578,7 +580,9 @@ describe('image transformation edge cache', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await handleImageRequest(await requestContext('icon', ICON_REQUEST_URL));
+    await handleImageRequest(
+      await requestContext('avatar', AVATAR_REQUEST_URL),
+    );
 
     expect(cache.put).not.toHaveBeenCalled();
   });
@@ -598,15 +602,15 @@ describe('image transformation edge cache', () => {
 
     await handleImageRequest(
       await requestContext(
-        'icon',
-        ICON_REQUEST_URL,
+        'avatar',
+        AVATAR_REQUEST_URL,
         'image/avif,image/*;q=0.8',
       ),
     );
     await handleImageRequest(
       await requestContext(
-        'icon',
-        ICON_REQUEST_URL,
+        'avatar',
+        AVATAR_REQUEST_URL,
         'image/webp,image/*;q=0.8',
       ),
     );
@@ -630,7 +634,7 @@ describe('image transformation edge cache', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const response = await handleImageRequest(
-      await requestContext('icon', ICON_REQUEST_URL),
+      await requestContext('avatar', AVATAR_REQUEST_URL),
     );
 
     expect(response.status).toBe(200);

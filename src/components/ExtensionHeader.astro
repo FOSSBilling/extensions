@@ -3,7 +3,6 @@ import type { StoredExtensionFields } from '@/lib/extensions-data';
 import type { Developer } from '@/types';
 import { latestRelease } from '@/lib/releases';
 import { ArrowLeft, Download, Package, User } from '@lucide/astro';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
 import { extensionIconUrl } from '@/lib/extension-icon';
 import { releaseDownloadHref } from '@/lib/extension-package';
@@ -26,11 +25,7 @@ const {
 } = Astro.props;
 const latest = latestRelease(content.releases ?? []);
 const version = latest?.tag ?? content.version;
-const iconUrl = await getSignedImageUrl(
-  extensionIconUrl(content),
-  'icon',
-  Astro.locals.env.sessionSecret,
-);
+const iconUrl = extensionIconUrl(content);
 const downloadUrl = latest
   ? new URL(releaseDownloadHref(latest), Astro.url).href
   : content.download_url;

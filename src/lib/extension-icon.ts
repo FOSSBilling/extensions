@@ -1,5 +1,5 @@
 import { latestRelease } from './releases';
-import { packageDownloadPath } from './package-download';
+import { isPackageIconPath, packageDownloadPath } from './package-download';
 import type { Release } from '@/types';
 import { isDirectoryAssetUrl } from './image-url';
 
@@ -10,18 +10,15 @@ export function extensionIconUrl(extension: {
 }): string | undefined {
   if (extension.icon_url && isDirectoryAssetUrl(extension.icon_url))
     return extension.icon_url;
+  if (extension.icon_url && isPackageIconPath(extension.icon_url))
+    return extension.icon_url;
   const packagePath = packageDownloadPath(
     latestRelease(extension.releases ?? [])?.artifact_id,
   );
   if (packagePath) return `${packagePath}/icon`;
-  try {
-    const url = new URL(extension.icon_url ?? '');
-    return ['http:', 'https:'].includes(url.protocol) &&
-      !url.username &&
-      !url.password
-      ? url.href
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  // Legacy external icon URLs are intentionally unsupported: every prepared
+  // icon is served from the directory CDN or the package endpoint, so a
+  // stray external URL renders the caller's fallback instead of leaking a
+  // third-party request (or a broken proxy) into the page.
+  return undefined;
 }

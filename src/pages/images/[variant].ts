@@ -12,7 +12,7 @@ import { verifyImageSignature } from '@/lib/signed-image-url';
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const INITIAL_IMAGE_BUFFER_BYTES = 64 * 1024;
 const CACHE_CONTROL = 'public, max-age=3600, s-maxage=86400';
-const IMAGE_ROUTE_PATHS = new Set(['/images/icon', '/images/avatar']);
+const IMAGE_ROUTE_PATHS = new Set(['/images/avatar']);
 const CONDITIONAL_REQUEST_HEADERS = [
   'if-none-match',
   'if-modified-since',
