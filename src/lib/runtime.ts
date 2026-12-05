@@ -22,6 +22,7 @@ export function parseExtensionsApiTransportMode(
 
 export interface ApplicationEnv {
   extensionsApi: ExtensionsApiTransport;
+  cacheDirectoryReads: boolean;
   authClientId: string;
   authClientSecret: string;
   sessionSecret: string;

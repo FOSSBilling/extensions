@@ -11,7 +11,7 @@ export default defineConfig(({ isPreview, mode }) => {
       workersDev: false,
       previewUrls: true,
       // Astro's cache provider uses the Workers Cache for CDN caching and tag purges.
-      cache: { enabled: true },
+      cache: { enabled: !isPreview },
       observability: {
         logs: { enabled: true },
         traces: { enabled: true },

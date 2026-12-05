@@ -11,6 +11,7 @@ export function makeEnv(
       baseUrl: 'https://api.example.test',
       fetch: (...args) => globalThis.fetch(...args),
     },
+    cacheDirectoryReads: true,
     authClientId: 'client-id',
     authClientSecret: 'client-secret',
     sessionSecret: 'session-secret',

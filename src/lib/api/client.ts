@@ -410,10 +410,9 @@ function listQuery(
   return query;
 }
 
-// The three anonymous directory reads below are edge-cached: their results
-// only change when a moderator approves a revision, so a short TTL absorbs
-// most repeat traffic without any invalidation protocol. Authenticated
-// reads (scope=mine/all) must never pass through this cache.
+// In production, a short edge-cache TTL on anonymous directory reads
+// absorbs repeat traffic. Preview reads go directly to the staging API.
+// Authenticated reads (scope=mine/all) must never pass through this cache.
 export async function listExtensions(
   env: ApplicationEnv,
   filters: ExtensionDirectoryFilters = {},
@@ -438,6 +437,7 @@ export async function listExtensions(
         pagination: page.pagination,
       };
     },
+    env.cacheDirectoryReads,
   );
 }
 
@@ -454,6 +454,7 @@ export async function getExtensionByIdentifier(
           path: { id },
         }),
       )) as Extension,
+    env.cacheDirectoryReads,
   );
 }
 
@@ -470,6 +471,7 @@ export async function getDeveloperByIdentifier(
           path: { id },
         }),
       )) as PublicDeveloper,
+    env.cacheDirectoryReads,
   );
 }
 
