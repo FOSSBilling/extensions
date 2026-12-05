@@ -42,12 +42,14 @@ describe('Preview callback reconciliation', () => {
               urls: [
                 'https://feature-test.extensions.fossbilling.foo',
                 'https://feature-test-extensions.fossbilling.workers.dev',
+                'https://feature-test.api.fossbilling.foo',
               ],
             },
             { name: 'feature/unroutable', urls: [] },
             {
               name: 'deleted-branch',
               urls: [
+                'https://deleted-branch.extensions.fossbilling.foo',
                 'https://deleted-branch-extensions.fossbilling.workers.dev',
               ],
             },
@@ -70,10 +72,12 @@ describe('Preview callback reconciliation', () => {
       callbacks = JSON.parse(String(init?.body));
       return new Response(null, { status: 204 });
     }) as typeof fetch;
-    expect(await syncPreviewCallbacks(options, fetcher)).toBe(2);
+    expect(await syncPreviewCallbacks(options, fetcher)).toBe(4);
     expect(callbacks).toEqual([
       'https://feature-test-extensions.fossbilling.workers.dev/auth/callback',
+      'https://feature-test.extensions.fossbilling.foo/auth/callback',
       'https://staging-extensions.fossbilling.workers.dev/auth/callback',
+      'https://staging.extensions.fossbilling.foo/auth/callback',
     ]);
   });
 

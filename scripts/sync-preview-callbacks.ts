@@ -3,9 +3,9 @@ import { pathToFileURL } from 'node:url';
 type Preview = { name: string; urls: string[] };
 type Page<T> = { result: T[]; result_info?: { total_count?: number } };
 
-// The auth service accepts callbacks on the directory's workers.dev aliases.
+// Keep this Preview host allowlist aligned with FOSSBilling/auth.
 const previewCallback =
-  /^https:\/\/[a-z0-9][a-z0-9-]*-extensions\.fossbilling\.workers\.dev\/auth\/callback$/;
+  /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.extensions\.fossbilling\.foo|[a-z0-9][a-z0-9-]*-extensions\.fossbilling\.workers\.dev)\/auth\/callback$/;
 
 async function readJson<T>(
   fetcher: typeof fetch,

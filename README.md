@@ -125,20 +125,22 @@ available to this repository. Deployments require a deployment-capable
 `CLOUDFLARE_API_TOKEN` and use the repository secret unless the target GitHub
 environment provides its own token.
 
-Staging serves `https://staging-extensions.fossbilling.workers.dev` and calls
-the API at `https://staging-api.fossbilling.workers.dev`. Worker
+Staging serves `https://staging.extensions.fossbilling.foo` and calls the API at
+`https://staging-api.fossbilling.workers.dev`. Worker
 subrequests to the API's custom Preview hostname returned Cloudflare error
-`1053`. API-side cache invalidation targets the named directory Preview.
-Other branch Previews use normal cache expiry and invalidate their own cache
-after directory edits.
+`1053`. Keep `workers.dev` Preview URLs enabled because the staging API sends
+cache invalidation requests to `https://staging-extensions.fossbilling.workers.dev`.
+Other branch Previews use normal cache expiry and invalidate their own cache after
+directory edits.
 
-For sign-in, open the stable `workers.dev` URL for the branch or the named
-`staging` Preview (`https://<preview-slug>-extensions.fossbilling.workers.dev`).
-The **Preview Authentication** workflow registers callbacks for those stable URLs
-after successful CI/CD push runs, on branch deletion, and hourly. Callback
-discovery uses the repository's `CLOUDFLARE_API_TOKEN` and requires Individual
-Workers Metadata Read-Only for `extensions`. The auth service must set
-`EXTENSIONS_PREVIEW_CLIENT_ID` to this client.
+For sign-in, open the stable Preview URL for the branch or named `staging`
+Preview at `https://<preview-slug>.extensions.fossbilling.foo`. The stable
+`workers.dev` alias also supports sign-in. The **Preview Authentication**
+workflow registers callbacks for both hosts after successful CI/CD push runs,
+on branch deletion, and hourly. Callback discovery uses the repository's
+`CLOUDFLARE_API_TOKEN` and requires Individual Workers Metadata Read-Only for
+`extensions`. The auth service must set `EXTENSIONS_PREVIEW_CLIENT_ID` to this
+client and accept callbacks on both Preview domains.
 It accepts updates only from the trusted workflow on `main`, authenticated through
 GitHub Actions OIDC.
 
