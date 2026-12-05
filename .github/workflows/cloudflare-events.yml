@@ -1,0 +1,46 @@
+name: Cloudflare Events
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+  delete:
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.repository == 'FOSSBilling/extensions' &&
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id
+    permissions:
+      actions: read
+      pull-requests: write
+    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-preview-comment.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
+    with:
+      build-workflow: ci-cd.yml
+      worker-name: extensions
+
+  cleanup:
+    name: Delete Branch Preview
+    if: >-
+      github.repository == 'FOSSBilling/extensions' &&
+      ((github.event_name == 'pull_request' && github.event.action == 'closed' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id &&
+        github.event.pull_request.head.ref != 'staging') ||
+       (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'staging'))
+    permissions:
+      contents: read
+      actions: read
+    # Share the branch's push CI group so cleanup waits for its preview deployment.
+    concurrency:
+      group: CI/CD-push-refs/heads/${{ github.event.pull_request.head.ref || github.event.ref }}
+    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
+    with:
+      operation: delete-preview
+      worker-name: extensions
+      environment: preview
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
