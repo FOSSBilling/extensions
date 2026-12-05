@@ -15,7 +15,6 @@ reviews:
   architecture_diagrams: false
   external_contributors_require_manual_review: true
   resolve_threads_when_addressed: true
-  merge_confidence_summary: false
   auto_approve_behavior: live
   auto_approve: low_risk_only
   auto_approve_rules:
