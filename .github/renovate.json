@@ -2,7 +2,6 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:best-practices",
-    "schedule:daily",
     "security:minimumReleaseAgeNpm",
     ":automergeBranch",
     ":automergeDigest",
@@ -16,7 +15,6 @@
     ":npm",
     ":rebaseStalePrs"
   ],
-  "automergeSchedule": ["at any time"],
   "automergeStrategy": "squash",
   "postUpdateOptions": ["npmDedupe"],
   "skipInstalls": false,
