@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
 import { extensionIconUrl } from '@/lib/extension-icon';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
 
 const extensionId = '019a0000-0000-7000-8000-000000000001';
 const assetId = '11111111-1111-4111-8111-111111111111';
@@ -9,13 +8,14 @@ const iconBase = `https://extensions-assets.fossbilling.net/extensions/${extensi
 
 describe('prepared directory assets', () => {
   it.each(['svg', 'avif', 'png'])(
-    'uses a prepared %s icon directly through the image pipeline',
-    async (format) => {
+    'resolves a prepared %s icon directly, without signing',
+    (format) => {
       const url = `${iconBase}.${format}`;
-      const icon = extensionIconUrl({
-        icon_url: url,
-      });
-      expect(await getSignedImageUrl(icon, 'icon', 'test-secret')).toBe(url);
+      expect(
+        extensionIconUrl({
+          icon_url: url,
+        }),
+      ).toBe(url);
     },
   );
 

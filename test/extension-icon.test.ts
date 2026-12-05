@@ -36,10 +36,18 @@ describe('extension icons', () => {
       }),
     ).toBe(`/package/${id}/icon`);
   });
-  it('retains read-only image URLs for existing public records', () => {
-    expect(
-      extensionIconUrl({ icon_url: 'https://example.test/icon.png' }),
-    ).toBe('https://example.test/icon.png');
+  it('resolves relative package icon paths without needing releases', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    expect(extensionIconUrl({ icon_url: `/package/${id}/icon` })).toBe(
+      `/package/${id}/icon`,
+    );
+  });
+  it('ignores legacy external icon URLs', () => {
+    for (const icon_url of [
+      'https://example.test/icon.png',
+      'https://raw.githubusercontent.com/example/icon.svg',
+    ])
+      expect(extensionIconUrl({ icon_url })).toBeUndefined();
   });
   it('does not interpret old paths or unsafe URLs as public images', () => {
     for (const icon_url of [
@@ -47,6 +55,8 @@ describe('extension icons', () => {
       '../icon.svg',
       'javascript:alert(1)',
       'https://user:secret@example.test/icon.svg',
+      '/package/not-a-uuid/icon',
+      '/package/11111111-1111-4111-8111-111111111111/download',
     ])
       expect(extensionIconUrl({ icon_url })).toBeUndefined();
     expect(extensionIconUrl({})).toBeUndefined();

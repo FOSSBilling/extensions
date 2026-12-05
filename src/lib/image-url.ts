@@ -1,5 +1,6 @@
+import { isPackageIconPath } from './package-download';
+
 export const IMAGE_VARIANTS = {
-  icon: { width: 64, height: 64 },
   avatar: { width: 128, height: 128 },
 } as const;
 
@@ -90,12 +91,7 @@ export function getOptimizedImageUrl(
   if (!source) {
     return undefined;
   }
-  if (
-    /^\/package\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\/icon$/i.test(
-      source,
-    )
-  )
-    return source;
+  if (isPackageIconPath(source)) return source;
 
   try {
     const url = new URL(source);

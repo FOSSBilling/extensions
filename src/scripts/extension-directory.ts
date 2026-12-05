@@ -1,7 +1,7 @@
 // Client-side behaviour for the directory's Load More control. Appended
 // cards come from /api/extensions/cards, which renders the same
 // ExtensionCard component as the server-rendered grid — card markup and
-// server-signed icon URLs cannot drift between the first page and the rest.
+// icon URLs cannot drift between the first page and the rest.
 // Kept in a module (rather than inline in the .astro file) so it gets full
 // TypeScript checking like any other lib file.
 

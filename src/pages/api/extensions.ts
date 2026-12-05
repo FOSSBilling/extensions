@@ -2,7 +2,6 @@ import type { APIRoute } from 'astro';
 import { apiErrorResponse, listExtensions } from '@/lib/api/client';
 import { parseDirectoryFilters } from '@/lib/directory-filters';
 import { extensionIconUrl } from '@/lib/extension-icon';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
 
 export const GET: APIRoute = async ({ url, locals }) => {
   const env = locals.env;
@@ -24,16 +23,10 @@ export const GET: APIRoute = async ({ url, locals }) => {
     // cursor page; the edge cache for the underlying read lives in the
     // client-layer directory wrapper.
     const page = await listExtensions(env, parsed.filters);
-    const result = await Promise.all(
-      page.result.map(async (item) => ({
-        ...item,
-        optimized_icon_url: await getSignedImageUrl(
-          extensionIconUrl(item),
-          'icon',
-          env.sessionSecret,
-        ),
-      })),
-    );
+    const result = page.result.map((item) => ({
+      ...item,
+      optimized_icon_url: extensionIconUrl(item),
+    }));
     return Response.json(
       { ...page, result },
       {

@@ -1,19 +1,15 @@
 ---
 import type { ExtensionListItem } from '@/lib/api/client';
 import { extensionIconUrl } from '@/lib/extension-icon';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
+import { Package } from '@lucide/astro';
 
 interface Props {
   ext: ExtensionListItem;
 }
 
 const { ext } = Astro.props;
-const iconUrl = await getSignedImageUrl(
-  extensionIconUrl(ext),
-  'icon',
-  Astro.locals.env.sessionSecret,
-);
+const iconUrl = extensionIconUrl(ext);
 const avifIconUrl = directoryAssetAvifUrl(iconUrl);
 ---
 
@@ -29,7 +25,7 @@ const avifIconUrl = directoryAssetAvifUrl(iconUrl);
   <article class="card hover:bg-muted/50 transition-colors h-full">
     <section class="flex items-start space-x-4">
       <div class="p-2 bg-primary/10 rounded-lg w-14 h-14 flex items-center justify-center shrink-0">
-        {iconUrl && (
+        {iconUrl ? (
           <picture>
             {avifIconUrl && <source type="image/avif" srcset={avifIconUrl} />}
             <img
@@ -42,8 +38,9 @@ const avifIconUrl = directoryAssetAvifUrl(iconUrl);
               decoding="async"
             />
           </picture>
+        ) : (
+          <Package class="size-6 text-muted-foreground" aria-hidden="true" />
         )}
-        {!iconUrl && <span class="w-10 h-10" aria-hidden="true" />}
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex items-baseline space-x-2">
