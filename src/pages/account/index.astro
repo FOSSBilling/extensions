@@ -12,11 +12,10 @@ import {
 } from '@/lib/extensions-data';
 import { buildGithubReconnectUrl } from '@/lib/oauth';
 import type { PendingDeveloperClaim } from '@/lib/api/client';
-import { CircleAlert } from '@lucide/astro';
+import { CircleAlert, CircleUserRound } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
 import AvatarFallbackScript from '@/components/AvatarFallbackScript.astro';
-import { CircleUserRound } from '@lucide/astro';
 import { resolveAvatarUrl } from '@/lib/trusted-avatar';
 import { takeReverifyCooldown } from '@/lib/reverify-cooldown';
 

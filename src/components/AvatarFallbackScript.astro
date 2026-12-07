@@ -6,8 +6,10 @@
   execution attaches the listener.
 -->
 <script>
-  if (!(document as any).__avatarFallbackInit) {
-    (document as any).__avatarFallbackInit = true;
+  // Cross-instance guard: the script tag is emitted once per importer, so a
+  // document-level flag (not module state) keeps the listener singular.
+  if (!document.documentElement.hasAttribute('data-avatar-fallback-init')) {
+    document.documentElement.setAttribute('data-avatar-fallback-init', '');
     const swapToFallback = (img: HTMLImageElement) => {
       const holder = img.closest('[data-avatar]');
       const fallback = holder?.querySelector<HTMLElement>(
