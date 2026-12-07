@@ -123,6 +123,9 @@ import type {
   PostExtensionsData,
   PostExtensionsErrors,
   PostExtensionsResponses,
+  PostModerationAvatarsBackfillData,
+  PostModerationAvatarsBackfillErrors,
+  PostModerationAvatarsBackfillResponses,
   PostPackagesCleanupData,
   PostPackagesCleanupErrors,
   PostPackagesCleanupResponses,
@@ -1157,4 +1160,30 @@ export const getDevelopersById = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/developers/{id}',
     ...options,
+  });
+
+/**
+ * Freeze untrusted developer avatars into CDN assets (temporary)
+ */
+export const postModerationAvatarsBackfill = <
+  ThrowOnError extends boolean = false,
+>(
+  options?: Options<PostModerationAvatarsBackfillData, ThrowOnError>,
+): RequestResult<
+  PostModerationAvatarsBackfillResponses,
+  PostModerationAvatarsBackfillErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    PostModerationAvatarsBackfillResponses,
+    PostModerationAvatarsBackfillErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/moderation/avatars/backfill',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
   });

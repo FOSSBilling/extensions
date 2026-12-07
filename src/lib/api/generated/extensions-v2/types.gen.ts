@@ -3094,3 +3094,62 @@ export type GetDevelopersByIdResponses = {
 
 export type GetDevelopersByIdResponse =
   GetDevelopersByIdResponses[keyof GetDevelopersByIdResponses];
+
+export type PostModerationAvatarsBackfillData = {
+  body?: {
+    dry_run?: boolean;
+    limit?: number;
+    cursor?: string | null;
+  };
+  path?: never;
+  query?: never;
+  url: '/moderation/avatars/backfill';
+};
+
+export type PostModerationAvatarsBackfillErrors = {
+  /**
+   * Missing or invalid bearer token
+   */
+  401: Error;
+  /**
+   * The bearer is valid but the account is inactive
+   */
+  403: Error;
+  /**
+   * Database error
+   */
+  500: Error;
+  /**
+   * Storage or image processing unavailable
+   */
+  503: Error;
+};
+
+export type PostModerationAvatarsBackfillError =
+  PostModerationAvatarsBackfillErrors[keyof PostModerationAvatarsBackfillErrors];
+
+export type PostModerationAvatarsBackfillResponses = {
+  /**
+   * Avatar backfill page result
+   */
+  200: {
+    result: {
+      processed: number;
+      migrated: number;
+      cleared: number;
+      skipped: number;
+      failed: number;
+      next_cursor: string | null;
+      details: Array<{
+        id: string;
+        identifier: string;
+        from: string | null;
+        to: string | null;
+        action: 'migrated' | 'cleared' | 'skipped' | 'failed';
+      }>;
+    };
+  };
+};
+
+export type PostModerationAvatarsBackfillResponse =
+  PostModerationAvatarsBackfillResponses[keyof PostModerationAvatarsBackfillResponses];
