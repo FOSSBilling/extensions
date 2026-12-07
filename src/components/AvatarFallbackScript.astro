@@ -1,8 +1,10 @@
-// CSP-safe avatar onerror fallback, shared by DeveloperAvatar and any page //
-rendering data-avatar-img directly. Inline on* handlers are avoided, so a //
-single delegated capture listener swaps dead avatar images for their // sibling
-glyph. Guarded — every importer renders this, but only the first // execution
-attaches the listener.
+<!--
+  CSP-safe avatar onerror fallback, shared by DeveloperAvatar and any page
+  rendering data-avatar-img directly. Inline on* handlers are avoided, so a
+  single delegated capture listener swaps dead avatar images for their
+  sibling glyph. Guarded — every importer renders this, but only the first
+  execution attaches the listener.
+-->
 <script>
   if (!(document as any).__avatarFallbackInit) {
     (document as any).__avatarFallbackInit = true;

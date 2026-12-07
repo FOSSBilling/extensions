@@ -95,14 +95,14 @@ export function isTrustedAvatarUrl(source: string | null | undefined): boolean {
   return normalizeTrustedAvatarUrl(source) !== undefined;
 }
 
-// Resolve any stored avatar_url to its renderable direct URL:
-// trusted providers normalize, frozen CDN assets pass through, and any
-// other valid https URL renders direct as a TRANSITIONAL state: it covers
-// customs saved before the API freeze went live, until the backfill freezes
-// them. Once the backfill has run and the write-path freeze is deployed,
-// this last branch is dead for stored data (only hand-crafted URLs hit it)
-// and can be tightened to return undefined — blanking untrusted externals
-// the way extension icons already do.
+// Resolve any stored avatar_url (or the account header's IdP session
+// `picture`) to its renderable direct URL: trusted providers normalize,
+// frozen CDN assets pass through, and any other valid https URL renders
+// direct. That last branch is TRANSITIONAL for stored developer avatars — it
+// covers customs saved before the API freeze went live, until the backfill
+// freezes them — but it stays live permanently for the account header's
+// `user.picture`, which is never frozen. Tighten it only once that path is
+// covered too; blanking it now would blank IdP pictures.
 export function resolveAvatarUrl(
   source: string | null | undefined,
 ): string | undefined {
