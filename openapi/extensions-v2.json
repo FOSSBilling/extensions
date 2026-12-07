@@ -7344,6 +7344,164 @@
           }
         }
       }
+    },
+    "/moderation/avatars/backfill": {
+      "post": {
+        "tags": ["Moderation"],
+        "summary": "Freeze untrusted developer avatars into CDN assets (temporary)",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dry_run": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 50
+                  },
+                  "cursor": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avatar backfill page result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "processed": {
+                          "type": "number"
+                        },
+                        "migrated": {
+                          "type": "number"
+                        },
+                        "cleared": {
+                          "type": "number"
+                        },
+                        "skipped": {
+                          "type": "number"
+                        },
+                        "failed": {
+                          "type": "number"
+                        },
+                        "next_cursor": {
+                          "type": ["string", "null"]
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "identifier": {
+                                "type": "string"
+                              },
+                              "from": {
+                                "type": ["string", "null"]
+                              },
+                              "to": {
+                                "type": ["string", "null"]
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "migrated",
+                                  "cleared",
+                                  "skipped",
+                                  "failed"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "identifier",
+                              "from",
+                              "to",
+                              "action"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "processed",
+                        "migrated",
+                        "cleared",
+                        "skipped",
+                        "failed",
+                        "next_cursor",
+                        "details"
+                      ]
+                    }
+                  },
+                  "required": ["result"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bearer is valid but the account is inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage or image processing unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}
