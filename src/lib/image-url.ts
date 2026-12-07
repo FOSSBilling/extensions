@@ -1,27 +1,7 @@
-import { isPackageIconPath } from './package-download';
-
-export const IMAGE_VARIANTS = {
-  avatar: { width: 128, height: 128 },
-} as const;
-
-export const MAX_IMAGE_SOURCE_URL_LENGTH = 2048;
-
-// Only these origins are sent through the server-side transformer. Other
-// valid HTTP(S) image URLs are left as direct browser requests so custom
-// developer-hosted images continue to work without creating an open proxy.
-const IMAGE_SOURCE_HOSTS = [
-  'fossbilling.net',
-  'fossbilling.org',
-  'github.com',
-  'githubusercontent.com',
-  'gitlab.com',
-  'gitlabusercontent.com',
-  'googleusercontent.com',
-  'gravatar.com',
-] as const;
-
-export type ImageVariant = keyof typeof IMAGE_VARIANTS;
-
+// Directory CDN assets + icon helpers. The /images/* transform proxy was
+// removed with avatar self-hosting: trusted avatars render direct (see
+// trusted-avatar.ts), frozen customs are CDN URLs, and nothing needs
+// signing anymore.
 const UUID_PATH =
   '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const DIRECTORY_ASSET_PATH = new RegExp(
@@ -48,72 +28,4 @@ export function directoryAssetAvifUrl(source?: string): string | undefined {
   return source && isDirectoryAssetUrl(source) && source.endsWith('.png')
     ? source.replace(/\.png$/, '.avif')
     : undefined;
-}
-
-export function isImageVariant(
-  value: string | undefined,
-): value is ImageVariant {
-  return (
-    typeof value === 'string' &&
-    Object.prototype.hasOwnProperty.call(IMAGE_VARIANTS, value)
-  );
-}
-
-function isAllowedImageHost(hostname: string): boolean {
-  const normalized = hostname.toLowerCase().replace(/\.$/, '');
-  return IMAGE_SOURCE_HOSTS.some(
-    (host) => normalized === host || normalized.endsWith(`.${host}`),
-  );
-}
-
-export function isTransformableImageSource(sourceUrl: string): boolean {
-  if (isDirectoryAssetUrl(sourceUrl)) return false;
-  try {
-    const url = new URL(sourceUrl);
-    return (
-      url.protocol === 'https:' &&
-      !url.username &&
-      !url.password &&
-      !url.port &&
-      isAllowedImageHost(url.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function getOptimizedImageUrl(
-  sourceUrl: string | null | undefined,
-  variant: ImageVariant,
-  signature?: string,
-): string | undefined {
-  const source = sourceUrl?.trim();
-  if (!source) {
-    return undefined;
-  }
-  if (isPackageIconPath(source)) return source;
-
-  try {
-    const url = new URL(source);
-    if (
-      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
-      url.username ||
-      url.password
-    ) {
-      return undefined;
-    }
-  } catch {
-    return undefined;
-  }
-
-  if (
-    !signature ||
-    !isTransformableImageSource(source) ||
-    source.length > MAX_IMAGE_SOURCE_URL_LENGTH
-  ) {
-    return source;
-  }
-
-  const params = new URLSearchParams({ src: source, sig: signature });
-  return `/images/${variant}?${params.toString()}`;
 }
