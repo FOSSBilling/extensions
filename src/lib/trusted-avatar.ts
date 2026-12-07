@@ -35,7 +35,7 @@ export const TRUSTED_AVATAR_SOURCES: TrustedAvatarSource[] = [
 const UUID_PATH =
   '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}';
 const DEVELOPER_AVATAR_PATH = new RegExp(
-  `^/developers/${UUID_PATH}/avatars/[A-Za-z0-9_-]+\\.(png|avif)$`,
+  `^/developers/${UUID_PATH}/avatars/[A-Za-z0-9_-]+\\.(png|avif|svg)$`,
 );
 
 // Self-hosted avatars frozen by the API into extensions-assets.

@@ -62,9 +62,10 @@ describe('trusted avatars', () => {
 });
 
 describe('developer assets', () => {
-  it('recognizes frozen CDN avatars', () => {
+  it('recognizes frozen CDN avatars, including sanitized SVGs', () => {
     expect(isDeveloperAssetUrl(CDN)).toBe(true);
     expect(isDeveloperAssetUrl(CDN.replace('.png', '.avif'))).toBe(true);
+    expect(isDeveloperAssetUrl(CDN.replace('.png', '.svg'))).toBe(true);
   });
 
   it('rejects lookalikes', () => {
