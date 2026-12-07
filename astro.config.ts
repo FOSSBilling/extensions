@@ -37,9 +37,9 @@ export default defineConfig({
   // here — it only spams the console. Links carry data-astro-prefetch="false"
   // explicitly so the intent survives any future re-enabling.
   prefetch: false,
-  // Image URLs are served through src/pages/images/[variant].ts. Keep Astro's
-  // built-in asset image service as passthrough because pages render ordinary
-  // <img> elements and the custom route owns the fixed image variants.
+  // Astro's built-in asset image service stays passthrough: pages render
+  // ordinary <img> elements (extension icons, avatars) with direct CDN or
+  // provider URLs, and no Astro-optimized image pipeline is used.
   adapter: cloudflare({ imageService: 'passthrough' }),
   vite: {
     plugins: [tailwindcss()],

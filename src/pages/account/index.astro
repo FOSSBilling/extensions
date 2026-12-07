@@ -15,6 +15,8 @@ import type { PendingDeveloperClaim } from '@/lib/api/client';
 import { CircleAlert } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
+import AvatarFallbackScript from '@/components/AvatarFallbackScript.astro';
+import { CircleUserRound } from '@lucide/astro';
 import { resolveAvatarUrl } from '@/lib/trusted-avatar';
 import { takeReverifyCooldown } from '@/lib/reverify-cooldown';
 
@@ -107,7 +109,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     <header class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         {userPictureUrl && (
-          <span class="avatar w-12 h-12">
+          <span class="avatar w-12 h-12" data-avatar>
             <img
               src={userPictureUrl}
               data-avatar-img
@@ -117,6 +119,9 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
               alt=""
               decoding="async"
             />
+            <span data-avatar-fallback class="hidden">
+              <CircleUserRound class="size-6" />
+            </span>
           </span>
         )}
         <div>
@@ -420,6 +425,8 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     </div>
   </div>
 </Base>
+
+<AvatarFallbackScript />
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-reverify-form]');

@@ -16,12 +16,15 @@ interface TrustedAvatarSource {
 function normalizeGithubAvatar(url: URL): string | undefined {
   const userId = url.pathname.match(/^\/u\/(\d+)\/?$/)?.[1];
   if (!userId) return undefined;
+  // `v` is GitHub's own short cache-buster (today a single digit). Bound it
+  // so a hostile query can't inflate the stored URL past the 2,048-char
+  // input limit; anything else drops `v` and keeps the stable identity URL.
   const version = url.searchParams.get('v');
-  // GitHub resizes via `s=`; force 128 so the image proxy stays unnecessary.
-  // `v` is preserved when present (cache-buster), everything else dropped.
-  return version
-    ? `https://avatars.githubusercontent.com/u/${userId}?s=128&v=${encodeURIComponent(version)}`
-    : `https://avatars.githubusercontent.com/u/${userId}?s=128`;
+  const safeVersion =
+    version && /^[\w-]{1,16}$/.test(version)
+      ? `?s=128&v=${encodeURIComponent(version)}`
+      : '?s=128';
+  return `https://avatars.githubusercontent.com/u/${userId}${safeVersion}`;
 }
 
 export const TRUSTED_AVATAR_SOURCES: TrustedAvatarSource[] = [
@@ -56,6 +59,10 @@ export function isDeveloperAssetUrl(source: string): boolean {
 }
 
 function parseHttpsUrl(source: string): URL | undefined {
+  // https-only by design (mixed-content hardening): the directory is
+  // https-served, so http avatars would be blocked or warned by browsers.
+  // Previously http rendered direct; now it falls back to the glyph and the
+  // API freeze likewise only accepts https (clearing http to empty).
   try {
     const url = new URL(source.trim());
     if (url.protocol !== 'https:' || url.username || url.password || url.port) {
@@ -90,8 +97,12 @@ export function isTrustedAvatarUrl(source: string | null | undefined): boolean {
 
 // Resolve any stored avatar_url to its renderable direct URL:
 // trusted providers normalize, frozen CDN assets pass through, and any
-// other valid https URL renders direct as a transitional state (pre-freeze
-// customs) with the onerror glyph fallback covering failures.
+// other valid https URL renders direct as a TRANSITIONAL state: it covers
+// customs saved before the API freeze went live, until the backfill freezes
+// them. Once the backfill has run and the write-path freeze is deployed,
+// this last branch is dead for stored data (only hand-crafted URLs hit it)
+// and can be tightened to return undefined — blanking untrusted externals
+// the way extension icons already do.
 export function resolveAvatarUrl(
   source: string | null | undefined,
 ): string | undefined {

@@ -1,5 +1,6 @@
 ---
 import { BuildingComplex, CircleUserRound } from '@lucide/astro';
+import AvatarFallbackScript from './AvatarFallbackScript.astro';
 import { resolveAvatarUrl } from '@/lib/trusted-avatar';
 
 interface Props {
@@ -46,42 +47,4 @@ const imageUrl = resolveAvatarUrl(avatarUrl);
   )}
 </span>
 
-<script>
-  // CSP-safe onerror fallback: inline handlers are avoided, so a single
-  // delegated capture listener swaps dead avatar images for their glyph.
-  // The guard keeps multiple component instances from stacking listeners.
-  if (!(document as any).__avatarFallbackInit) {
-    (document as any).__avatarFallbackInit = true;
-    const swapToFallback = (img: HTMLImageElement) => {
-      const holder = img.closest('[data-avatar]');
-      const fallback = holder?.querySelector<HTMLElement>(
-        '[data-avatar-fallback]',
-      );
-      if (!fallback) {
-        img.remove();
-        return;
-      }
-      img.remove();
-      fallback.classList.remove('hidden');
-    };
-    document.addEventListener(
-      'error',
-      (event) => {
-        const target = event.target;
-        if (
-          target instanceof HTMLImageElement &&
-          target.hasAttribute('data-avatar-img')
-        ) {
-          swapToFallback(target);
-        }
-      },
-      true,
-    );
-    // Images that failed before this script ran never fire error again.
-    for (const img of document.querySelectorAll<HTMLImageElement>(
-      'img[data-avatar-img]',
-    )) {
-      if (img.complete && img.naturalWidth === 0) swapToFallback(img);
-    }
-  }
-</script>
+<AvatarFallbackScript />

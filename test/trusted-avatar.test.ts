@@ -59,6 +59,18 @@ describe('trusted avatars', () => {
     expect(normalizeTrustedAvatarUrl('  ')).toBeUndefined();
     expect(normalizeTrustedAvatarUrl(undefined)).toBeUndefined();
   });
+
+  it('bounds the GitHub v token so stored URLs stay within limits', () => {
+    expect(normalizeTrustedAvatarUrl(`${GITHUB}?v=4`)).toBe(
+      `${GITHUB}?s=128&v=4`,
+    );
+    expect(normalizeTrustedAvatarUrl(`${GITHUB}?v=${'a'.repeat(64)}`)).toBe(
+      `${GITHUB}?s=128`,
+    );
+    expect(normalizeTrustedAvatarUrl(`${GITHUB}?v=../../x`)).toBe(
+      `${GITHUB}?s=128`,
+    );
+  });
 });
 
 describe('developer assets', () => {
@@ -89,9 +101,13 @@ describe('resolveAvatarUrl', () => {
     expect(resolveAvatarUrl(custom)).toBe(custom);
   });
 
-  it('returns undefined for empty or invalid sources', () => {
+  it('returns undefined for empty, invalid, or non-https sources', () => {
     expect(resolveAvatarUrl(null)).toBeUndefined();
     expect(resolveAvatarUrl('  ')).toBeUndefined();
     expect(resolveAvatarUrl('javascript:alert(1)')).toBeUndefined();
+    // http hardened to glyph (mixed content): previously rendered direct.
+    expect(
+      resolveAvatarUrl('http://talkieon.com/icon-512.png'),
+    ).toBeUndefined();
   });
 });
