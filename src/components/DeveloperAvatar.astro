@@ -25,7 +25,7 @@ const imageUrl = idp
   ? resolveIdPPictureUrl(avatarUrl)
   : resolveDeveloperAvatarUrl(avatarUrl);
 // Trusted provider avatars are square photos: render them edge-to-edge as
-// before. Anything else (frozen customs, transitional externals) may be
+// before. Anything else (frozen customs, IdP pictures) may be
 // logo artwork, so contain it with breathing room instead of cover-cropping.
 const padded = !!imageUrl && !isTrustedAvatarUrl(imageUrl);
 ---
