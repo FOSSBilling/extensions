@@ -111,7 +111,10 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     <header class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         {userPictureUrl && (
-          <span class="avatar w-12 h-12" data-avatar>
+          <span
+            class="avatar w-12 h-12 rounded-full overflow-hidden"
+            data-avatar
+          >
             <span class={padded ? 'size-full p-2' : 'size-full'}>
               <img
                 src={userPictureUrl}
