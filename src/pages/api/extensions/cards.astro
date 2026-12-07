@@ -13,6 +13,7 @@ import { parseDirectoryFilters } from '@/lib/directory-filters';
 // page, so card markup and icon URLs have exactly one source of truth. The
 // pagination envelope rides on the wrapper's data attributes; the client
 // parses cards out of the markup and dedupes by [data-extension-id].
+const env = Astro.locals.env;
 const parsed = parseDirectoryFilters(Astro.url.searchParams);
 
 let page: ExtensionListResponse | null = null;
@@ -22,11 +23,14 @@ if (parsed.error !== null) {
   Astro.response.status = 422;
 } else {
   try {
-    page = await listExtensions(Astro.locals.env, parsed.filters);
+    page = await listExtensions(env, parsed.filters);
     // Matches /api/extensions: a short browser TTL so repeated load-more
     // and filter requests reuse the same cursor page; the edge cache for
     // the underlying read lives in the client-layer directory wrapper.
-    Astro.response.headers.set('cache-control', 'public, max-age=30');
+    Astro.response.headers.set(
+      'cache-control',
+      env.cacheDirectoryReads ? 'public, max-age=30' : 'no-store',
+    );
   } catch (e) {
     if (e instanceof ApiRequestError) {
       error = getApiErrorMessage(e);

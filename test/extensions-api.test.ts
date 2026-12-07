@@ -35,6 +35,7 @@ import {
 } from '@/lib/assertion';
 import { sha256Hex } from '@/lib/hash';
 import { makeEnv } from './helpers/env';
+import { stubEdgeCache } from './helpers/edge-cache';
 import { item, page } from './helpers/directory-fixtures';
 import type {
   DeveloperHistoryEntry,
@@ -229,6 +230,25 @@ describe('generated Extensions v2 façade', () => {
     expect(response.result[0]).not.toHaveProperty('readme');
     expect(response.result[0]).not.toHaveProperty('releases');
     expect(requestFrom(fetchMock).headers.get('authorization')).toBeNull();
+  });
+
+  it('fetches fresh directory results in Previews even when the edge cache has data', async () => {
+    const cache = stubEdgeCache();
+    const cached = page([item('cached')], null, false);
+    const fresh = page([item('fresh')], null, false);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(apiResponse(cached))
+      .mockResolvedValueOnce(apiResponse(fresh));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listExtensions(publicEnv)).resolves.toEqual(cached);
+    await expect(
+      listExtensions({ ...publicEnv, cacheDirectoryReads: false }),
+    ).resolves.toEqual(fresh);
+    expect(cache.match).toHaveBeenCalledOnce();
+    expect(cache.put).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('sends limit 100 and clamps larger values instead of sending them', async () => {

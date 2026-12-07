@@ -30,7 +30,11 @@ export const GET: APIRoute = async ({ url, locals }) => {
     return Response.json(
       { ...page, result },
       {
-        headers: { 'cache-control': 'public, max-age=30' },
+        headers: {
+          'cache-control': env.cacheDirectoryReads
+            ? 'public, max-age=30'
+            : 'no-store',
+        },
       },
     );
   } catch (error) {

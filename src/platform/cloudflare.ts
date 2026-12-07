@@ -23,6 +23,7 @@ export function getApplicationEnv(): ApplicationEnv {
         ? (input, init) => api.fetch(input, init)
         : (input, init) => globalThis.fetch(input, init),
     },
+    cacheDirectoryReads: env.ENVIRONMENT !== 'preview',
     authClientId: env.AUTH_CLIENT_ID,
     authClientSecret: env.AUTH_CLIENT_SECRET,
     sessionSecret: env.SESSION_SECRET,

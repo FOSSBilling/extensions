@@ -12,6 +12,9 @@ import { hasNextPage } from '@/lib/directory-pagination';
 import { EXTENSION_TYPES, isExtensionType } from '@/types';
 
 const env = Astro.locals.env;
+if (!env.cacheDirectoryReads) {
+  Astro.response.headers.set('Cache-Control', 'no-store');
+}
 const requestedType = Astro.url.searchParams.get('type');
 const activeType = isExtensionType(requestedType) ? requestedType : undefined;
 const requestedDeveloperIdentifier = Astro.url.searchParams.get(

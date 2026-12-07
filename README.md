@@ -111,9 +111,9 @@ data. Use three separate OAuth clients:
 | Previews | Named `staging` Preview and same-repository branch Previews |
 
 Set the preview client's `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET`, a preview-only
-`SESSION_SECRET`, and matching `ASSERTION_SIGNING_SECRET` /
-`EXTENSIONS_REVALIDATE_SECRET` values for the staging API in Cloudflare's
-**Previews Base**. Existing Previews need these secrets set individually.
+`SESSION_SECRET`, and an `ASSERTION_SIGNING_SECRET` that matches the staging API
+in Cloudflare's **Previews Base**. Existing Previews need these secrets set
+individually.
 
 GitHub Actions builds production and Preview artifacts separately. Pushes to
 `main` deploy production and the named `staging` Preview. Pushes to other branches
@@ -128,11 +128,9 @@ environment provides its own token.
 Staging serves `https://staging.extensions.fossbilling.foo` and calls the API at
 `https://staging-api.fossbilling.workers.dev`. Worker
 subrequests to the API's custom Preview hostname returned Cloudflare error
-`1053`. The staging API sends cache invalidation to the named directory Preview.
-Keep the `workers.dev` alias enabled through the staging API cutover. Verify
-cache invalidation from the staging API on the custom host before retiring the
-alias. Other branch Previews use normal cache expiry and invalidate their own
-cache after directory edits.
+`1053`. Keep both Preview URLs enabled. Directory pages and data reads in
+Previews bypass caching because the Workers Cache purge API is unavailable
+there. Changes are visible on the next request without a purge from the API.
 
 For sign-in, open the stable Preview URL for the branch or named `staging`
 Preview at `https://<preview-slug>.extensions.fossbilling.foo`. The stable
@@ -161,7 +159,7 @@ Authors upload ready-to-install distribution ZIPs directly to private object sto
 
 Published icon URLs use `https://extensions-assets.fossbilling.net/extensions/<extension UUID>/icons/<asset UUID>.<format>`. The extension UUID is independent of its public identifier. SVG or AVIF/PNG variants share the processed icon's immutable asset UUID, so metadata-only edits retain the same icon URL.
 
-API mutations and site mutations purge the `extensions` and `developers` cache tags. The `developers` tag is currently a no-op; developer pages are uncached. Deploy and smoke-test the configured, package-enabled API before deploying this site or enabling the modules publisher. The API’s Durable Object dispatcher runs the jobs through the configured packager.
+In production, API mutations and site mutations purge the `extensions` and `developers` cache tags. The `developers` tag is currently a no-op; developer pages are uncached. Deploy and smoke-test the configured, package-enabled API before deploying this site or enabling the modules publisher. The API’s Durable Object dispatcher runs the jobs through the configured packager.
 
 ## Directory Identity
 

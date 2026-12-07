@@ -64,8 +64,9 @@ export function dataCacheKey(
 export async function cachedEdgeRead<T>(
   key: Request,
   producer: () => Promise<T>,
+  enabled = true,
 ): Promise<T> {
-  const cache = edgeCache();
+  const cache = enabled ? edgeCache() : undefined;
   if (!cache) {
     return producer();
   }
