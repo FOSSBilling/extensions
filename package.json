@@ -32,7 +32,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/cloudflare": "15.0.0-beta.6",
-    "@cloudflare/vite-plugin": "2.0.0-rc.8",
+    "@cloudflare/vite-plugin": "2.0.0-rc.9",
     "@hey-api/openapi-ts": "0.99.0",
     "@types/node": "26.6.11",
     "@types/sanitize-html": "2.16.2",
