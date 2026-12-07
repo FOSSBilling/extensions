@@ -1,20 +1,31 @@
 ---
 import { BuildingComplex, CircleUserRound } from '@lucide/astro';
 import AvatarFallbackScript from './AvatarFallbackScript.astro';
-import { isTrustedAvatarUrl, resolveAvatarUrl } from '@/lib/trusted-avatar';
+import {
+  isTrustedAvatarUrl,
+  resolveDeveloperAvatarUrl,
+  resolveIdPPictureUrl,
+} from '@/lib/trusted-avatar';
 
 interface Props {
   avatarUrl?: string | null;
   type: 'user' | 'organization';
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
+  // IdP session pictures (account header) are never frozen, so they resolve
+  // permissively; stored developer avatars always resolve strictly.
+  idp?: boolean;
 }
 
-const { avatarUrl, type, size = 'md' } = Astro.props;
-const dimension = size === 'lg' ? 'w-16 h-16' : 'w-14 h-14';
+const { avatarUrl, type, size = 'md', idp = false } = Astro.props;
+const dimension =
+  size === 'lg' ? 'w-16 h-16' : size === 'sm' ? 'w-12 h-12' : 'w-14 h-14';
 const iconSize = size === 'lg' ? 'size-7' : 'size-6';
-const imageUrl = resolveAvatarUrl(avatarUrl);
+const pixels = size === 'lg' ? 64 : size === 'sm' ? 48 : 56;
+const imageUrl = idp
+  ? resolveIdPPictureUrl(avatarUrl)
+  : resolveDeveloperAvatarUrl(avatarUrl);
 // Trusted provider avatars are square photos: render them edge-to-edge as
-// before. Anything else (frozen customs, transitional externals) may be
+// before. Anything else (frozen customs, IdP pictures) may be
 // logo artwork, so contain it with breathing room instead of cover-cropping.
 const padded = !!imageUrl && !isTrustedAvatarUrl(imageUrl);
 ---
@@ -29,8 +40,8 @@ const padded = !!imageUrl && !isTrustedAvatarUrl(imageUrl);
         <img
           src={imageUrl}
           data-avatar-img
-          width={size === 'lg' ? 64 : 56}
-          height={size === 'lg' ? 64 : 56}
+          width={pixels}
+          height={pixels}
           class="size-full object-contain"
           alt=""
           loading="lazy"

@@ -3,7 +3,8 @@ import {
   isDeveloperAssetUrl,
   isTrustedAvatarUrl,
   normalizeTrustedAvatarUrl,
-  resolveAvatarUrl,
+  resolveDeveloperAvatarUrl,
+  resolveIdPPictureUrl,
 } from '@/lib/trusted-avatar';
 
 const GITHUB = 'https://avatars.githubusercontent.com/u/9754650';
@@ -93,21 +94,43 @@ describe('developer assets', () => {
   });
 });
 
-describe('resolveAvatarUrl', () => {
-  it('normalizes trusted, passes CDN, and passes transitional customs direct', () => {
-    expect(resolveAvatarUrl(`${GITHUB}?v=4`)).toBe(`${GITHUB}?s=128&v=4`);
-    expect(resolveAvatarUrl(CDN)).toBe(CDN);
-    const custom = 'https://talkieon.com/icon-512.png';
-    expect(resolveAvatarUrl(custom)).toBe(custom);
+describe('resolveDeveloperAvatarUrl', () => {
+  it('normalizes trusted and passes CDN, blanking anything else', () => {
+    expect(resolveDeveloperAvatarUrl(`${GITHUB}?v=4`)).toBe(
+      `${GITHUB}?s=128&v=4`,
+    );
+    expect(resolveDeveloperAvatarUrl(CDN)).toBe(CDN);
+    // Stale/foreign externals never render: the API freeze guarantees no
+    // external avatar_url is stored.
+    expect(
+      resolveDeveloperAvatarUrl('https://talkieon.com/icon-512.png'),
+    ).toBeUndefined();
   });
 
   it('returns undefined for empty, invalid, or non-https sources', () => {
-    expect(resolveAvatarUrl(null)).toBeUndefined();
-    expect(resolveAvatarUrl('  ')).toBeUndefined();
-    expect(resolveAvatarUrl('javascript:alert(1)')).toBeUndefined();
-    // http hardened to glyph (mixed content): previously rendered direct.
+    expect(resolveDeveloperAvatarUrl(null)).toBeUndefined();
+    expect(resolveDeveloperAvatarUrl('  ')).toBeUndefined();
+    expect(resolveDeveloperAvatarUrl('javascript:alert(1)')).toBeUndefined();
     expect(
-      resolveAvatarUrl('http://talkieon.com/icon-512.png'),
+      resolveDeveloperAvatarUrl('http://talkieon.com/icon-512.png'),
+    ).toBeUndefined();
+  });
+});
+
+describe('resolveIdPPictureUrl', () => {
+  it('normalizes trusted, passes CDN, and passes IdP https pictures direct', () => {
+    expect(resolveIdPPictureUrl(`${GITHUB}?v=4`)).toBe(`${GITHUB}?s=128&v=4`);
+    expect(resolveIdPPictureUrl(CDN)).toBe(CDN);
+    const custom = 'https://talkieon.com/icon-512.png';
+    expect(resolveIdPPictureUrl(custom)).toBe(custom);
+  });
+
+  it('returns undefined for empty, invalid, or non-https sources', () => {
+    expect(resolveIdPPictureUrl(null)).toBeUndefined();
+    expect(resolveIdPPictureUrl('  ')).toBeUndefined();
+    expect(resolveIdPPictureUrl('javascript:alert(1)')).toBeUndefined();
+    expect(
+      resolveIdPPictureUrl('http://talkieon.com/icon-512.png'),
     ).toBeUndefined();
   });
 });

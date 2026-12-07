@@ -3,10 +3,16 @@
 // serves arbitrary user repo bytes and is never trusted, even though it
 // shares a suffix with trusted GitHub hosts.
 //
-// To add a provider (e.g. another login/avatar host), append one entry:
-// exact host, path rule for that provider's identity URLs, and how to force
-// its server-side resize. Unknown query params are dropped at normalize
-// time so only the entry's allowlisted params survive.
+// Mirror of the API's trust table — keep the host/path/normalize rules in
+// sync with `services/api/src/services/extensions/v2/avatars/trust.ts`.
+// Freeze-on-write lives API-side (`avatars/freeze.ts`, wired through
+// `DeveloperProfilesDatabase.setAvatarUrl`); this file only decides what
+// the directory will render.
+//
+// To add a provider (e.g. another login/avatar host), append one entry in
+// BOTH repos: exact host, path rule for that provider's identity URLs, and
+// how to force its server-side resize. Unknown query params are dropped at
+// normalize time so only the entry's allowlisted params survive.
 interface TrustedAvatarSource {
   host: string;
   pathPattern: RegExp;
@@ -95,15 +101,28 @@ export function isTrustedAvatarUrl(source: string | null | undefined): boolean {
   return normalizeTrustedAvatarUrl(source) !== undefined;
 }
 
-// Resolve any stored avatar_url (or the account header's IdP session
-// `picture`) to its renderable direct URL: trusted providers normalize,
-// frozen CDN assets pass through, and any other valid https URL renders
-// direct. That last branch is TRANSITIONAL for stored developer avatars — it
-// covers customs saved before the API freeze went live, until the backfill
-// freezes them — but it stays live permanently for the account header's
-// `user.picture`, which is never frozen. Tighten it only once that path is
-// covered too; blanking it now would blank IdP pictures.
-export function resolveAvatarUrl(
+// Strict resolver for stored developer avatars: trusted providers normalize,
+// frozen CDN assets pass through, and anything else renders the glyph.
+// External URLs are never rendered — the API freeze guarantees no external
+// avatar_url is stored, so an unexpected value means stale/foreign data and
+// must not leak a third-party request into the page.
+export function resolveDeveloperAvatarUrl(
+  source: string | null | undefined,
+): string | undefined {
+  if (!source) return undefined;
+  const trimmed = source.trim();
+  if (!trimmed) return undefined;
+  return (
+    normalizeTrustedAvatarUrl(trimmed) ??
+    (isDeveloperAssetUrl(trimmed) ? trimmed : undefined)
+  );
+}
+
+// Permissive resolver for the account header's IdP session `picture` ONLY.
+// Session pictures are never frozen (nothing writes them to avatar_url), so
+// any https picture renders direct; non-https still falls back to the glyph.
+// Never use this for stored developer avatars.
+export function resolveIdPPictureUrl(
   source: string | null | undefined,
 ): string | undefined {
   if (!source) return undefined;
