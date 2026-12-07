@@ -26,8 +26,7 @@ const user = guard;
 const userPictureUrl = resolveAvatarUrl(user.picture);
 // As in DeveloperAvatar: IdP pictures are trusted photos and render
 // edge-to-edge; the padded branch only exists for non-photo artwork.
-const paddedUserPicture =
-  !!userPictureUrl && !isTrustedAvatarUrl(userPictureUrl);
+const padded = !!userPictureUrl && !isTrustedAvatarUrl(userPictureUrl);
 const moderator = user.account.is_moderator;
 const githubLinked = user.account.github_linked;
 const ownerReadOptions = { failSoft: false } as const;
@@ -113,7 +112,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
       <div class="flex items-center gap-4">
         {userPictureUrl && (
           <span class="avatar w-12 h-12" data-avatar>
-            <span class={paddedUserPicture ? 'size-full p-2' : 'size-full'}>
+            <span class={padded ? 'size-full p-2' : 'size-full'}>
               <img
                 src={userPictureUrl}
                 data-avatar-img
