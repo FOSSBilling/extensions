@@ -15,11 +15,21 @@
       const fallback = holder?.querySelector<HTMLElement>(
         '[data-avatar-fallback]',
       );
-      if (!fallback) {
+      // Remove the padded wrapper along with a failed image so the revealed
+      // glyph stays centered; a directly-nested image removes itself.
+      const parent = img.parentElement;
+      if (
+        parent &&
+        parent !== holder &&
+        !parent.hasAttribute('data-avatar-fallback')
+      ) {
+        parent.remove();
+      } else {
         img.remove();
+      }
+      if (!fallback) {
         return;
       }
-      img.remove();
       fallback.classList.remove('hidden');
     };
     document.addEventListener(

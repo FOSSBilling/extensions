@@ -1,7 +1,7 @@
 ---
 import { BuildingComplex, CircleUserRound } from '@lucide/astro';
 import AvatarFallbackScript from './AvatarFallbackScript.astro';
-import { resolveAvatarUrl } from '@/lib/trusted-avatar';
+import { isTrustedAvatarUrl, resolveAvatarUrl } from '@/lib/trusted-avatar';
 
 interface Props {
   avatarUrl?: string | null;
@@ -13,21 +13,30 @@ const { avatarUrl, type, size = 'md' } = Astro.props;
 const dimension = size === 'lg' ? 'w-16 h-16' : 'w-14 h-14';
 const iconSize = size === 'lg' ? 'size-7' : 'size-6';
 const imageUrl = resolveAvatarUrl(avatarUrl);
+// Trusted provider avatars are square photos: render them edge-to-edge as
+// before. Anything else (frozen customs, transitional externals) may be
+// logo artwork, so contain it with breathing room instead of cover-cropping.
+const padded = !!imageUrl && !isTrustedAvatarUrl(imageUrl);
 ---
 
 <span class={`avatar ${dimension}`} data-avatar>
   {imageUrl ? (
     <>
-      <img
-        src={imageUrl}
-        data-avatar-img
-        width={size === 'lg' ? 64 : 56}
-        height={size === 'lg' ? 64 : 56}
-        class="object-contain"
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
+      {/* Wrapper defeats basecoat's `.avatar > img` absolute-fill rule.
+          Explicit size-full keeps the padding inside the avatar box;
+          p-2 applies only to non-photo artwork (see `padded` above). */}
+      <span class={padded ? 'size-full p-2' : 'size-full'}>
+        <img
+          src={imageUrl}
+          data-avatar-img
+          width={size === 'lg' ? 64 : 56}
+          height={size === 'lg' ? 64 : 56}
+          class="size-full object-contain"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
       <span data-avatar-fallback class="hidden">
         {type === 'organization' ? (
           <BuildingComplex class={iconSize} />

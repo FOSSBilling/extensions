@@ -16,7 +16,7 @@ import { CircleAlert, CircleUserRound } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
 import AvatarFallbackScript from '@/components/AvatarFallbackScript.astro';
-import { resolveAvatarUrl } from '@/lib/trusted-avatar';
+import { isTrustedAvatarUrl, resolveAvatarUrl } from '@/lib/trusted-avatar';
 import { takeReverifyCooldown } from '@/lib/reverify-cooldown';
 
 const env = Astro.locals.env;
@@ -24,6 +24,9 @@ const guard = await requireUser(Astro, env);
 if (guard instanceof Response) return guard;
 const user = guard;
 const userPictureUrl = resolveAvatarUrl(user.picture);
+// As in DeveloperAvatar: IdP pictures are trusted photos and render
+// edge-to-edge; the padded branch only exists for non-photo artwork.
+const padded = !!userPictureUrl && !isTrustedAvatarUrl(userPictureUrl);
 const moderator = user.account.is_moderator;
 const githubLinked = user.account.github_linked;
 const ownerReadOptions = { failSoft: false } as const;
@@ -109,15 +112,17 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
       <div class="flex items-center gap-4">
         {userPictureUrl && (
           <span class="avatar w-12 h-12" data-avatar>
-            <img
-              src={userPictureUrl}
-              data-avatar-img
-              width="48"
-              height="48"
-              class="object-contain"
-              alt=""
-              decoding="async"
-            />
+            <span class={padded ? 'size-full p-2' : 'size-full'}>
+              <img
+                src={userPictureUrl}
+                data-avatar-img
+                width="48"
+                height="48"
+                class="size-full object-contain"
+                alt=""
+                decoding="async"
+              />
+            </span>
             <span data-avatar-fallback class="hidden">
               <CircleUserRound class="size-6" />
             </span>
