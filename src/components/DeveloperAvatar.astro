@@ -19,7 +19,7 @@ const imageUrl = resolveAvatarUrl(avatarUrl);
 const padded = !!imageUrl && !isTrustedAvatarUrl(imageUrl);
 ---
 
-<span class={`avatar ${dimension}`} data-avatar>
+<span class={`avatar ${dimension} rounded-full overflow-hidden`} data-avatar>
   {imageUrl ? (
     <>
       {/* Wrapper defeats basecoat's `.avatar > img` absolute-fill rule.
