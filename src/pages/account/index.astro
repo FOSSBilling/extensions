@@ -109,15 +109,17 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
       <div class="flex items-center gap-4">
         {userPictureUrl && (
           <span class="avatar w-12 h-12" data-avatar>
-            <img
-              src={userPictureUrl}
-              data-avatar-img
-              width="48"
-              height="48"
-              class="object-contain"
-              alt=""
-              decoding="async"
-            />
+            <span class="p-2">
+              <img
+                src={userPictureUrl}
+                data-avatar-img
+                width="48"
+                height="48"
+                class="size-full object-contain"
+                alt=""
+                decoding="async"
+              />
+            </span>
             <span data-avatar-fallback class="hidden">
               <CircleUserRound class="size-6" />
             </span>

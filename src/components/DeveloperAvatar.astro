@@ -18,16 +18,21 @@ const imageUrl = resolveAvatarUrl(avatarUrl);
 <span class={`avatar ${dimension}`} data-avatar>
   {imageUrl ? (
     <>
-      <img
-        src={imageUrl}
-        data-avatar-img
-        width={size === 'lg' ? 64 : 56}
-        height={size === 'lg' ? 64 : 56}
-        class="object-contain"
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
+      {/* Wrapper defeats basecoat's `.avatar > img` absolute-fill rule so
+          logos contain with breathing room instead of cover-cropping;
+          square photos render identically either way. */}
+      <span class="p-2">
+        <img
+          src={imageUrl}
+          data-avatar-img
+          width={size === 'lg' ? 64 : 56}
+          height={size === 'lg' ? 64 : 56}
+          class="size-full object-contain"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
       <span data-avatar-fallback class="hidden">
         {type === 'organization' ? (
           <BuildingComplex class={iconSize} />
