@@ -1,6 +1,7 @@
 ---
 import { BuildingComplex, CircleUserRound } from '@lucide/astro';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
+import AvatarFallbackScript from './AvatarFallbackScript.astro';
+import { resolveAvatarUrl } from '@/lib/trusted-avatar';
 
 interface Props {
   avatarUrl?: string | null;
@@ -11,24 +12,30 @@ interface Props {
 const { avatarUrl, type, size = 'md' } = Astro.props;
 const dimension = size === 'lg' ? 'w-16 h-16' : 'w-14 h-14';
 const iconSize = size === 'lg' ? 'size-7' : 'size-6';
-const imageUrl = await getSignedImageUrl(
-  avatarUrl,
-  'avatar',
-  Astro.locals.env.sessionSecret,
-);
+const imageUrl = resolveAvatarUrl(avatarUrl);
 ---
 
-<span class={`avatar ${dimension}`}>
+<span class={`avatar ${dimension}`} data-avatar>
   {imageUrl ? (
-    <img
-      src={imageUrl}
-      width={size === 'lg' ? 64 : 56}
-      height={size === 'lg' ? 64 : 56}
-      class="object-contain"
-      alt=""
-      loading="lazy"
-      decoding="async"
-    />
+    <>
+      <img
+        src={imageUrl}
+        data-avatar-img
+        width={size === 'lg' ? 64 : 56}
+        height={size === 'lg' ? 64 : 56}
+        class="object-contain"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+      <span data-avatar-fallback class="hidden">
+        {type === 'organization' ? (
+          <BuildingComplex class={iconSize} />
+        ) : (
+          <CircleUserRound class={iconSize} />
+        )}
+      </span>
+    </>
   ) : (
     <span>
       {type === 'organization' ? (
@@ -39,3 +46,5 @@ const imageUrl = await getSignedImageUrl(
     </span>
   )}
 </span>
+
+<AvatarFallbackScript />

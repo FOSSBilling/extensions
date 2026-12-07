@@ -12,22 +12,18 @@ import {
 } from '@/lib/extensions-data';
 import { buildGithubReconnectUrl } from '@/lib/oauth';
 import type { PendingDeveloperClaim } from '@/lib/api/client';
-import { CircleAlert } from '@lucide/astro';
+import { CircleAlert, CircleUserRound } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
-import { getSignedImageUrl } from '@/lib/signed-image-url';
+import AvatarFallbackScript from '@/components/AvatarFallbackScript.astro';
+import { resolveAvatarUrl } from '@/lib/trusted-avatar';
 import { takeReverifyCooldown } from '@/lib/reverify-cooldown';
 
 const env = Astro.locals.env;
 const guard = await requireUser(Astro, env);
 if (guard instanceof Response) return guard;
 const user = guard;
-const userPictureUrl = await getSignedImageUrl(
-  user.picture,
-  'avatar',
-  env.sessionSecret,
-);
-
+const userPictureUrl = resolveAvatarUrl(user.picture);
 const moderator = user.account.is_moderator;
 const githubLinked = user.account.github_linked;
 const ownerReadOptions = { failSoft: false } as const;
@@ -112,15 +108,19 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     <header class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         {userPictureUrl && (
-          <span class="avatar w-12 h-12">
+          <span class="avatar w-12 h-12" data-avatar>
             <img
               src={userPictureUrl}
+              data-avatar-img
               width="48"
               height="48"
               class="object-contain"
               alt=""
               decoding="async"
             />
+            <span data-avatar-fallback class="hidden">
+              <CircleUserRound class="size-6" />
+            </span>
           </span>
         )}
         <div>
@@ -424,6 +424,8 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     </div>
   </div>
 </Base>
+
+<AvatarFallbackScript />
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-reverify-form]');

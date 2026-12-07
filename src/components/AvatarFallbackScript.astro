@@ -1,0 +1,45 @@
+<!--
+  CSP-safe avatar onerror fallback, shared by DeveloperAvatar and any page
+  rendering data-avatar-img directly. Inline on* handlers are avoided, so a
+  single delegated capture listener swaps dead avatar images for their
+  sibling glyph. Guarded — every importer renders this, but only the first
+  execution attaches the listener.
+-->
+<script>
+  // Cross-instance guard: the script tag is emitted once per importer, so a
+  // document-level flag (not module state) keeps the listener singular.
+  if (!document.documentElement.hasAttribute('data-avatar-fallback-init')) {
+    document.documentElement.setAttribute('data-avatar-fallback-init', '');
+    const swapToFallback = (img: HTMLImageElement) => {
+      const holder = img.closest('[data-avatar]');
+      const fallback = holder?.querySelector<HTMLElement>(
+        '[data-avatar-fallback]',
+      );
+      if (!fallback) {
+        img.remove();
+        return;
+      }
+      img.remove();
+      fallback.classList.remove('hidden');
+    };
+    document.addEventListener(
+      'error',
+      (event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLImageElement &&
+          target.hasAttribute('data-avatar-img')
+        ) {
+          swapToFallback(target);
+        }
+      },
+      true,
+    );
+    // Images that failed before this script ran never fire error again.
+    for (const img of document.querySelectorAll<HTMLImageElement>(
+      'img[data-avatar-img]',
+    )) {
+      if (img.complete && img.naturalWidth === 0) swapToFallback(img);
+    }
+  }
+</script>
