@@ -29,7 +29,7 @@ Set the `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret in Gi
 
 ### Production
 
-Set the secret bindings in [`cloudflare.config.ts`](./cloudflare.config.ts). Register `https://extensions.fossbilling.org/auth/callback` on the production OAuth client and match the assertion and revalidation secrets to the production API.
+Declare the secret bindings in [`cloudflare.config.ts`](./cloudflare.config.ts), then set their values in the production Worker. Register `https://extensions.fossbilling.org/auth/callback` on the production OAuth client and match the assertion and revalidation secrets to the production API.
 
 To set a secret with `cf`, use a private JSON file outside the checkout with `name`, `type` (`secret_text`), and `text`.
 
