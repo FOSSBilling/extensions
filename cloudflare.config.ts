@@ -6,15 +6,24 @@ export default defineConfig(({ isPreview, mode }) => {
   return {
     worker: {
       name: 'extensions',
-      compatibilityDate: '2026-10-01',
+      compatibilityDate: '2026-12-08',
       compatibilityFlags: ['global_fetch_strictly_public'],
       workersDev: false,
       previewUrls: true,
       // Astro's cache provider uses the Workers Cache for CDN caching and tag purges.
       cache: { enabled: !isPreview },
       observability: {
-        logs: { enabled: true },
-        traces: { enabled: true },
+        enabled: true,
+        redactQueryString: true,
+        logs: {
+          enabled: true,
+          headSamplingRate: 1,
+          invocationLogs: true,
+        },
+        traces: {
+          enabled: true,
+          headSamplingRate: isPreview ? 1 : 0.05,
+        },
         issues: { enabled: true },
       },
       domains: [
