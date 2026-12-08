@@ -3095,18 +3095,17 @@ export type GetDevelopersByIdResponses = {
 export type GetDevelopersByIdResponse =
   GetDevelopersByIdResponses[keyof GetDevelopersByIdResponses];
 
-export type PostModerationAvatarsBackfillData = {
+export type PostModerationAvatarsSweepData = {
   body?: {
     dry_run?: boolean;
-    limit?: number;
-    cursor?: string | null;
+    older_than_days?: number;
   };
   path?: never;
   query?: never;
-  url: '/moderation/avatars/backfill';
+  url: '/moderation/avatars/sweep';
 };
 
-export type PostModerationAvatarsBackfillErrors = {
+export type PostModerationAvatarsSweepErrors = {
   /**
    * Missing or invalid bearer token
    */
@@ -3120,36 +3119,29 @@ export type PostModerationAvatarsBackfillErrors = {
    */
   500: Error;
   /**
-   * Storage or image processing unavailable
+   * Asset storage is not configured
    */
   503: Error;
 };
 
-export type PostModerationAvatarsBackfillError =
-  PostModerationAvatarsBackfillErrors[keyof PostModerationAvatarsBackfillErrors];
+export type PostModerationAvatarsSweepError =
+  PostModerationAvatarsSweepErrors[keyof PostModerationAvatarsSweepErrors];
 
-export type PostModerationAvatarsBackfillResponses = {
+export type PostModerationAvatarsSweepResponses = {
   /**
-   * Avatar backfill page result
+   * Avatar sweep result
    */
   200: {
     result: {
-      processed: number;
-      migrated: number;
-      cleared: number;
-      skipped: number;
-      failed: number;
-      next_cursor: string | null;
-      details: Array<{
-        id: string;
-        identifier: string;
-        from: string | null;
-        to: string | null;
-        action: 'migrated' | 'cleared' | 'skipped' | 'failed';
-      }>;
+      dry_run: boolean;
+      listed: number;
+      referenced: number;
+      orphans: Array<string>;
+      deleted: Array<string>;
+      failed: Array<string>;
     };
   };
 };
 
-export type PostModerationAvatarsBackfillResponse =
-  PostModerationAvatarsBackfillResponses[keyof PostModerationAvatarsBackfillResponses];
+export type PostModerationAvatarsSweepResponse =
+  PostModerationAvatarsSweepResponses[keyof PostModerationAvatarsSweepResponses];
