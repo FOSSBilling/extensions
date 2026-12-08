@@ -2,11 +2,8 @@ import type { APIRoute } from 'astro';
 import { EXTENSIONS_CACHE_TAGS } from '@/lib/cache-tags';
 import { markEdgeCachePurged } from '@/lib/cache';
 
-// Directory mutations that bypass this dashboard (the api worker, other
-// tooling) cannot trigger the in-request purgeDirectory() hooks, so they call
-// this endpoint to purge the route-cached directory pages instead. Until it
-// is wired up, api-side changes surface within the route rule's
-// maxAge+SWR window rather than instantly.
+// The API calls this endpoint after directory mutations, including dashboard
+// revision approvals, to purge cached directory pages.
 
 const PURGEABLE_TAGS = new Set<string>(EXTENSIONS_CACHE_TAGS);
 
