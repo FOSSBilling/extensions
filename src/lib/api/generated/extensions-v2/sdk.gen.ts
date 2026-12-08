@@ -123,9 +123,9 @@ import type {
   PostExtensionsData,
   PostExtensionsErrors,
   PostExtensionsResponses,
-  PostModerationAvatarsBackfillData,
-  PostModerationAvatarsBackfillErrors,
-  PostModerationAvatarsBackfillResponses,
+  PostModerationAvatarsSweepData,
+  PostModerationAvatarsSweepErrors,
+  PostModerationAvatarsSweepResponses,
   PostPackagesCleanupData,
   PostPackagesCleanupErrors,
   PostPackagesCleanupResponses,
@@ -1163,24 +1163,24 @@ export const getDevelopersById = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Freeze untrusted developer avatars into CDN assets (temporary)
+ * Delete unreferenced frozen avatars from B2 (temporary)
  */
-export const postModerationAvatarsBackfill = <
+export const postModerationAvatarsSweep = <
   ThrowOnError extends boolean = false,
 >(
-  options?: Options<PostModerationAvatarsBackfillData, ThrowOnError>,
+  options?: Options<PostModerationAvatarsSweepData, ThrowOnError>,
 ): RequestResult<
-  PostModerationAvatarsBackfillResponses,
-  PostModerationAvatarsBackfillErrors,
+  PostModerationAvatarsSweepResponses,
+  PostModerationAvatarsSweepErrors,
   ThrowOnError
 > =>
   (options?.client ?? client).post<
-    PostModerationAvatarsBackfillResponses,
-    PostModerationAvatarsBackfillErrors,
+    PostModerationAvatarsSweepResponses,
+    PostModerationAvatarsSweepErrors,
     ThrowOnError
   >({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/moderation/avatars/backfill',
+    url: '/moderation/avatars/sweep',
     ...options,
     headers: {
       'Content-Type': 'application/json',
