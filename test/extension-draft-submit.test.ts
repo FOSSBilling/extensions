@@ -81,6 +81,7 @@ describe('draft submission', () => {
     expect(await response.json()).toEqual({
       success: true,
     });
+    expect(mocks.getMyExtension).toHaveBeenCalledExactlyOnceWith('example');
     expect(mocks.updateExtension).toHaveBeenCalledWith(
       'example',
       {
@@ -90,12 +91,7 @@ describe('draft submission', () => {
       null,
     );
   });
-  it('rejects a README change when the baseline changes before submission', async () => {
-    mocks.getMyExtension.mockResolvedValueOnce({
-      published_revision_id: null,
-      published: base,
-      pending_revision: null,
-    });
+  it('rejects a README change when the baseline changed before the initial read', async () => {
     mocks.getMyExtension.mockResolvedValueOnce({
       published_revision_id: null,
       published: { ...base, description: 'Another edit' },
@@ -130,6 +126,7 @@ describe('draft submission', () => {
     expect(mocks.updateExtension).not.toHaveBeenCalled();
   });
   it('publishes changes based on the pending content', async () => {
+    mocks.replacePendingRevision.mockResolvedValueOnce({ status: 'published' });
     mocks.getMyExtension.mockResolvedValue({
       published_revision_id: null,
       published: { ...base, readme: '# Published' },
@@ -149,6 +146,7 @@ describe('draft submission', () => {
       null,
     );
     expect(mocks.updateExtension).not.toHaveBeenCalled();
+    expect(mocks.getMyExtension).toHaveBeenCalledExactlyOnceWith('example');
   });
   it('edits the first pending submission before anything is published', async () => {
     mocks.getMyExtension.mockResolvedValue({
@@ -160,7 +158,33 @@ describe('draft submission', () => {
       (await POST(await context({ pendingRevisionId: 'pending' }))).status,
     ).toBe(200);
     expect(mocks.replacePendingRevision).toHaveBeenCalled();
+    expect(mocks.getMyExtension).toHaveBeenCalledTimes(2);
   });
+  it.each(['reviewed', 'replaced'])(
+    'rechecks never-published content when the initial submission is %s',
+    async (change) => {
+      mocks.getMyExtension.mockResolvedValueOnce({
+        published_revision_id: null,
+        published: null,
+        pending_revision: { id: 'pending', content: base },
+      });
+      mocks.getMyExtension.mockResolvedValueOnce({
+        published_revision_id:
+          change === 'reviewed' ? 'published-revision' : null,
+        published: change === 'reviewed' ? base : null,
+        pending_revision:
+          change === 'reviewed' ? null : { id: 'replacement', content: base },
+      });
+      const response = await POST(
+        await context({ pendingRevisionId: 'pending' }),
+      );
+      expect(response.status).toBe(409);
+      expect(mocks.getMyExtension).toHaveBeenCalledTimes(2);
+      expect(mocks.replacePendingRevision).not.toHaveBeenCalled();
+      expect(mocks.updateExtension).not.toHaveBeenCalled();
+      expect(mocks.setFlash).not.toHaveBeenCalled();
+    },
+  );
   it('keeps stale pending drafts after a review or replacement', async () => {
     expect(
       (await POST(await context({ pendingRevisionId: 'pending' }))).status,
@@ -409,23 +433,19 @@ it('updates only the directory description without fetching the release package'
   );
 });
 
-it('keeps the publication token captured with the base even when a later read has the same content', async () => {
+it('keeps the captured publication token when an accepted update is rejected as stale', async () => {
   const token = '12345678-1234-4234-8234-123456789abc';
   mocks.getMyExtension.mockResolvedValueOnce({
     published: base,
     pending_revision: null,
     published_revision_id: token,
   });
-  mocks.getMyExtension.mockResolvedValueOnce({
-    published: base,
-    pending_revision: null,
-    published_revision_id: '87654321-1234-4234-8234-123456789abc',
-  });
   mocks.updateExtension.mockRejectedValueOnce(
     new ApiRequestError(412, 'PRECONDITION_FAILED', 'Reload and rebuild.'),
   );
   const response = await POST(await context());
   expect(response.status).toBe(412);
+  expect(mocks.getMyExtension).toHaveBeenCalledExactlyOnceWith('example');
   expect(mocks.updateExtension).toHaveBeenCalledExactlyOnceWith(
     'example',
     { ...base, readme: '# Changed' },

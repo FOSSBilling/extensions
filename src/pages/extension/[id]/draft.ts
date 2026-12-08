@@ -36,13 +36,15 @@ export const POST: APIRoute = async (context) => {
       base,
       payload: changed,
       pending,
+      published,
       publishedRevisionId,
       delisted,
     } = await prepareExtensionDraft(api, id, draft);
     if (JSON.stringify(changed) === JSON.stringify(base))
       return fail('There are no changes to submit.');
     const payload = await applyLatestPackageManifest(api, changed, base);
-    await prepareExtensionDraft(api, id, draft);
+    // Accepted updates use the API's atomic publication and pending-ID guards.
+    if (!published) await prepareExtensionDraft(api, id, draft);
     const result = pending
       ? await api.replacePendingRevision(
           id,
