@@ -36,17 +36,30 @@ export const POST: APIRoute = async (context) => {
       base,
       payload: changed,
       pending,
+      publishedRevisionId,
+      delisted,
     } = await prepareExtensionDraft(api, id, draft);
     if (JSON.stringify(changed) === JSON.stringify(base))
       return fail('There are no changes to submit.');
     const payload = await applyLatestPackageManifest(api, changed, base);
     await prepareExtensionDraft(api, id, draft);
-    if (pending) await api.replacePendingRevision(id, pending.id, payload);
-    else await api.updateExtension(id, payload);
+    const result = pending
+      ? await api.replacePendingRevision(
+          id,
+          pending.id,
+          payload,
+          publishedRevisionId,
+        )
+      : await api.updateExtension(id, payload, publishedRevisionId);
     await setFlash(context, env.sessionSecret, {
-      title: pending
-        ? 'Pending Submission Updated.'
-        : 'Changes Submitted for Review.',
+      title:
+        result.status === 'published'
+          ? delisted
+            ? 'Changes Saved. Extension Remains Delisted.'
+            : 'Changes Published.'
+          : pending
+            ? 'Pending Submission Updated.'
+            : 'Changes Submitted for Review.',
     });
     return Response.json(
       { success: true },

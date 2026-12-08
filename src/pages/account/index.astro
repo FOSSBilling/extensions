@@ -342,7 +342,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
               // — a rejected edit doesn't take the extension down, so only
               // "rejected with nothing ever published" gets the destructive
               // treatment. Otherwise it's the older content still serving,
-              // with just the latest edit attempt rejected.
+              // with its last review shown as historical context.
               const rejectedEdit =
                 !ext.pending_revision && ext.last_review?.status === 'rejected';
               const rejectedNeverPublished = rejectedEdit && !ext.published;
@@ -379,7 +379,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
                       </span>
                     ) : rejectedEdit ? (
                       <span class="badge" data-variant="secondary">
-                        Edit rejected
+                        Last review rejected
                       </span>
                     ) : null}
                     <a

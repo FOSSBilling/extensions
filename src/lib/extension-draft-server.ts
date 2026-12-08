@@ -51,5 +51,7 @@ export async function prepareExtensionDraft(
     payload: applyExtensionDraft(base, draft),
     pending,
     published: owned.published,
+    publishedRevisionId: owned.published_revision_id,
+    delisted: owned.delisted,
   };
 }

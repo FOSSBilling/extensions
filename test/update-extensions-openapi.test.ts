@@ -18,6 +18,13 @@ const createDocument = () => ({
       },
       Pagination: createPaginationSchema(),
       ExtensionListItem: { properties: { id: { type: 'string' } } },
+      ExtensionRevision: {
+        properties: {
+          status: { enum: ['pending', 'published', 'rejected'] },
+          publication_method: { type: ['string', 'null'] },
+          published_at: { type: ['string', 'null'] },
+        },
+      },
       ExtensionContent: {
         properties: {
           manifest_version: { type: 'number', enum: [1] },
@@ -71,6 +78,7 @@ describe('OpenAPI snapshot update', () => {
       components: {
         schemas: {
           ExtensionContent: value.components.schemas.ExtensionContent,
+          ExtensionRevision: value.components.schemas.ExtensionRevision,
           Pagination: value.components.schemas.Pagination,
           ExtensionListItem: value.components.schemas.ExtensionListItem,
           ExtensionListResponse: {
@@ -134,6 +142,13 @@ describe('OpenAPI snapshot update', () => {
         components: {
           schemas: {
             ...value.components.schemas,
+            ExtensionRevision: {
+              properties: {
+                status: { enum: ['pending', 'published', 'rejected'] },
+                publication_method: { type: ['string', 'null'] },
+                published_at: { type: ['string', 'null'] },
+              },
+            },
             ExtensionContent: {
               properties: {
                 website: { type: 'string' },
@@ -184,6 +199,13 @@ describe('manifest version guard', () => {
           components: {
             schemas: {
               ...value.components.schemas,
+              ExtensionRevision: {
+                properties: {
+                  status: { enum: ['pending', 'published', 'rejected'] },
+                  publication_method: { type: ['string', 'null'] },
+                  published_at: { type: ['string', 'null'] },
+                },
+              },
               ExtensionContent: {
                 properties: {
                   ...value.components.schemas.ExtensionContent.properties,

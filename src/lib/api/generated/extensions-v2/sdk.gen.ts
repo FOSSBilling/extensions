@@ -227,7 +227,7 @@ export const deleteExtensionsById = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get an extension: published content anonymously, full owned record for its owner or a moderator
+ * Get an extension: published content anonymously, full owned record for its owner, publisher or a moderator
  */
 export const getExtensionsById = <ThrowOnError extends boolean = false>(
   options: Options<GetExtensionsByIdData, ThrowOnError>,
@@ -247,7 +247,7 @@ export const getExtensionsById = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Submit an edit to an extension the caller owns
+ * Update an extension; publish immediately after initial approval
  */
 export const putExtensionsById = <ThrowOnError extends boolean = false>(
   options: Options<PutExtensionsByIdData, ThrowOnError>,
@@ -979,7 +979,7 @@ export const postPackagesCleanup = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Read an approved package or an authorized private preview
+ * Read a published package or an authorized private preview
  */
 export const getPackagesByPackageId = <ThrowOnError extends boolean = false>(
   options: Options<GetPackagesByPackageIdData, ThrowOnError>,
@@ -999,7 +999,7 @@ export const getPackagesByPackageId = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Download an approved package, or preview as owner/moderator
+ * Download a published package, or preview as owner/moderator
  */
 export const getPackagesByPackageIdDownload = <
   ThrowOnError extends boolean = false,
@@ -1021,7 +1021,7 @@ export const getPackagesByPackageIdDownload = <
   });
 
 /**
- * Read an approved package or an authorized private preview
+ * Read a published package or an authorized private preview
  */
 export const getPackagesByPackageIdIcon = <
   ThrowOnError extends boolean = false,

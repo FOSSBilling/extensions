@@ -1,12 +1,12 @@
 import { latestRelease } from './releases';
 import { isPackageIconPath, packageDownloadPath } from './package-download';
-import type { Release } from '@/types';
+import type { StoredExtensionFields } from './extensions-data';
 import { isDirectoryAssetUrl } from './image-url';
 
 /** Package icons are discovered from fixed filenames by the package service. */
 export function extensionIconUrl(extension: {
   icon_url?: string;
-  releases?: Release[];
+  releases?: StoredExtensionFields['releases'];
 }): string | undefined {
   if (extension.icon_url && isDirectoryAssetUrl(extension.icon_url))
     return extension.icon_url;

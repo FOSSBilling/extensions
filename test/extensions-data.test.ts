@@ -127,6 +127,7 @@ describe('API-backed extension data adapters', () => {
 
   it('maps either detail view to the same shape, delisted state included', () => {
     const detail = toOwnedExtensionDetail({
+      published_revision_id: null,
       id: '019a0000-0000-7000-8000-000000000002',
       identifier: 'example',
       developer,

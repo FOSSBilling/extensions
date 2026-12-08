@@ -18,6 +18,8 @@ interface Props {
   selectedVersion?: 'pending' | 'published';
   editor?: {
     userId: string;
+    accepted: boolean;
+    delisted: boolean;
     publishedPackageVersions: string[];
     canEdit: boolean;
     pendingRevisionId?: string;
@@ -33,9 +35,13 @@ const releaseItems = content.releases ?? [];
 const baseUrl = `/extension/${id}`;
 const overviewUrl = `${baseUrl}${selectedVersion ? `?version=${selectedVersion}` : ''}`;
 const releasesUrl = `${baseUrl}?view=releases${selectedVersion ? `&version=${selectedVersion}` : ''}`;
-const submitLabel = pendingRevisionId
-  ? 'Update Pending Submission'
-  : 'Submit for Review';
+const submitLabel = editor?.accepted
+  ? editor.delisted
+    ? 'Save Changes'
+    : 'Publish Changes'
+  : pendingRevisionId
+    ? 'Update Pending Submission'
+    : 'Submit for Review';
 const config =
   editorContent && editor
     ? serializeDraftConfig({

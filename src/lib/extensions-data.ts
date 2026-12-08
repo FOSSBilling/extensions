@@ -55,6 +55,7 @@ export interface OwnedExtensionDetail {
   identifier: string;
   developer: PublicDeveloperProfile;
   published: Extension | null;
+  publishedRevisionId: string | null;
   pendingRevision: PendingRevision | null;
   lastReview: LastReview | null;
   delisted: { reason: string; at: string } | null;
@@ -131,6 +132,7 @@ export function toOwnedExtensionDetail(
   return {
     id: owned.id,
     identifier: owned.identifier,
+    publishedRevisionId: owned.published_revision_id,
     developer: toPublicDeveloper(owned.developer),
     published: owned.published
       ? toExtension({

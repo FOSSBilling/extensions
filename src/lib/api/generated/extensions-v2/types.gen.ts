@@ -4,6 +4,61 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}/extensions/v2` | (string & {});
 };
 
+export type ExtensionContent = {
+  manifest_version: 1;
+  type:
+    | 'module'
+    | 'theme'
+    | 'payment-gateway'
+    | 'server-manager'
+    | 'domain-registrar'
+    | 'translation';
+  name: string;
+  description: string;
+  author: {
+    name: string;
+    url?: string;
+  };
+  requires: ManifestRequirements;
+  releases: Array<Release>;
+  homepage_url?: string;
+  license: string;
+  readme: string;
+  source: Repository;
+  version: string;
+  download_url: string;
+};
+
+export type ManifestRequirements = {
+  fossbilling: string;
+  /**
+   * Additional PHP constraint; when omitted, FOSSBilling runtime requirements apply
+   */
+  php?: string;
+  modules?: {
+    [key: string]: string;
+  };
+};
+
+export type Release = {
+  tag: string;
+  date: string;
+  download_url: string;
+  changelog_url?: string;
+  /**
+   * Explicitly selected latest release; at most one release may be selected
+   */
+  is_latest?: boolean;
+  artifact_id?: string;
+  sha256?: string;
+  requires: ManifestRequirements;
+};
+
+export type Repository = {
+  type: 'github' | 'gitlab' | 'custom';
+  repo: string;
+};
+
 export type UnifiedExtensionListResponse = {
   result: Array<ExtensionListItem | OwnedExtensionListItem>;
   pagination: Pagination;
@@ -39,11 +94,6 @@ export type ExtensionListItem = {
   id: string;
   identifier: string;
   developer: PublicDeveloper;
-};
-
-export type Repository = {
-  type: 'github' | 'gitlab' | 'custom';
-  repo: string;
 };
 
 export type PublicDeveloper = {
@@ -89,9 +139,10 @@ export type OwnedExtensionListItem = {
     download_url: string | null;
     icon_url?: string;
   } | null;
-  pending_revision: PendingRevisionRef;
-  last_review: RevisionReview;
-  delisted: DelistedInfo;
+  published_revision_id: string | null;
+  pending_revision: PendingRevisionRef | null;
+  last_review: RevisionReview | null;
+  delisted: DelistedInfo | null;
   created_at: string;
   updated_at: string;
 };
@@ -99,19 +150,19 @@ export type OwnedExtensionListItem = {
 export type PendingRevisionRef = {
   id: string;
   created_at: string;
-} | null;
+};
 
 export type RevisionReview = {
   revision_id: string;
   status: 'approved' | 'rejected';
   review_note: string | null;
   reviewed_at: string | null;
-} | null;
+};
 
 export type DelistedInfo = {
   reason: string;
   at: string;
-} | null;
+};
 
 export type Pagination = {
   next_cursor: string | null;
@@ -139,45 +190,7 @@ export type ExtensionDetailResponse = {
   result: Extension | OwnedExtension;
 };
 
-export type Extension = ExtensionContent & {
-  name?: string;
-  description?: string;
-  homepage_url?: string;
-  license?: string;
-  version?: string;
-  download_url?: string;
-  icon_url?: string;
-  id: string;
-  identifier: string;
-  developer: PublicDeveloper;
-};
-
-export type ManifestRequirements = {
-  fossbilling: string;
-  /**
-   * Additional PHP constraint; when omitted, FOSSBilling runtime requirements apply
-   */
-  php?: string;
-  modules?: {
-    [key: string]: string;
-  };
-};
-
-export type Release = {
-  tag: string;
-  date: string;
-  download_url: string;
-  changelog_url?: string;
-  /**
-   * Explicitly selected latest release; at most one release may be selected
-   */
-  is_latest?: boolean;
-  artifact_id?: string;
-  sha256?: string;
-  requires: ManifestRequirements;
-};
-
-export type ExtensionContent = {
+export type Extension = {
   manifest_version: 1;
   type:
     | 'module'
@@ -200,32 +213,51 @@ export type ExtensionContent = {
   source: Repository;
   version: string;
   download_url: string;
+  icon_url?: string;
+  id: string;
+  identifier: string;
+  developer: PublicDeveloper;
 };
 
-export type OwnedExtension = OwnedExtensionListItem & {
-  published?: ExtensionContent &
-    ({
-      name?: string;
-      description?: string;
-      releases?: Array<
-        Release & {
-          /**
-           * At most 100 Unicode code points in historical content
-           */
-          tag?: string;
-          min_fossbilling_version?: string;
-        }
-      >;
-      homepage_url?: string;
-      license?: string;
-      version?: string;
-      download_url?: string;
-      icon_url?: string;
-    } | null);
-  pending_revision?: PendingRevisionRef &
-    ({
-      content: StoredExtensionContent;
-    } | null);
+export type OwnedExtension = {
+  id: string;
+  identifier: string;
+  developer: PublicDeveloper;
+  published: {
+    manifest_version: 1;
+    type:
+      | 'module'
+      | 'theme'
+      | 'payment-gateway'
+      | 'server-manager'
+      | 'domain-registrar'
+      | 'translation';
+    name: string;
+    description: string;
+    author: {
+      name: string;
+      url?: string;
+    };
+    requires: ManifestRequirements;
+    releases: Array<Release>;
+    homepage_url?: string;
+    license: string;
+    readme: string;
+    source: Repository;
+    version: string;
+    download_url: string;
+    icon_url?: string;
+  } | null;
+  published_revision_id: string | null;
+  pending_revision: {
+    id: string;
+    created_at: string;
+    content: StoredExtensionContent;
+  } | null;
+  last_review: RevisionReview | null;
+  delisted: DelistedInfo | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type StoredExtensionContent = {
@@ -246,15 +278,23 @@ export type StoredExtensionContent = {
     url?: string;
   };
   requires?: ManifestRequirements;
-  releases?: Array<
-    Release & {
-      /**
-       * At most 100 Unicode code points in historical content
-       */
-      tag?: string;
-      min_fossbilling_version?: string;
-    }
-  >;
+  releases?: Array<{
+    /**
+     * At most 100 Unicode code points in historical content
+     */
+    tag: string;
+    date: string;
+    download_url: string;
+    changelog_url?: string;
+    /**
+     * Explicitly selected latest release; at most one release may be selected
+     */
+    is_latest?: boolean;
+    artifact_id?: string;
+    sha256?: string;
+    requires?: ManifestRequirements;
+    min_fossbilling_version?: string;
+  }>;
   homepage_url?: string;
   license?:
     | string
@@ -297,6 +337,22 @@ export type ExtensionCreate = {
   identifier: string;
 };
 
+export type PublishedRevisionWriteResponse = {
+  result: {
+    identifier: string;
+    revision_id: string;
+    status: 'published';
+  };
+};
+
+export type PendingRevisionWriteResponse = {
+  result: {
+    identifier: string;
+    revision_id: string;
+    status: 'pending';
+  };
+};
+
 export type ExtensionUpdate = {
   manifest_version: 1;
   type:
@@ -328,7 +384,7 @@ export type ExtensionRevisionSummary = {
   extension_identifier: string;
   developer_id: string;
   submitted_by: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'published' | 'rejected';
   name: string | null;
   version: string | null;
   description: string | null;
@@ -340,6 +396,14 @@ export type ExtensionRevisionSummary = {
   review_note: string | null;
   created_at: string;
   reviewed_at: string | null;
+  published_at: string | null;
+  publication_method:
+    | 'moderator_review'
+    | 'moderator_correction'
+    | 'owner_update'
+    | 'machine_publish'
+    | 'legacy_unknown'
+    | null;
 };
 
 export type ExtensionRevision = {
@@ -348,11 +412,8 @@ export type ExtensionRevision = {
   extension_identifier: string;
   developer_id: string;
   submitted_by: string;
-  status: 'pending' | 'approved' | 'rejected';
-  content: StoredExtensionContent &
-    ({
-      [key: string]: unknown;
-    } | null);
+  status: 'pending' | 'published' | 'rejected';
+  content: StoredExtensionContent | null;
   name: string | null;
   version: string | null;
   description: string | null;
@@ -364,6 +425,14 @@ export type ExtensionRevision = {
   review_note: string | null;
   created_at: string;
   reviewed_at: string | null;
+  published_at: string | null;
+  publication_method:
+    | 'moderator_review'
+    | 'moderator_correction'
+    | 'owner_update'
+    | 'machine_publish'
+    | 'legacy_unknown'
+    | null;
 };
 
 export type User = {
@@ -785,6 +854,10 @@ export type GetExtensionsByIdErrors = {
    */
   401: Error;
   /**
+   * A current publisher mapping and extensions:push scope are required
+   */
+  403: Error;
+  /**
    * No extension with that id
    */
   404: Error;
@@ -807,7 +880,7 @@ export type GetExtensionsByIdError =
 
 export type GetExtensionsByIdResponses = {
   /**
-   * Published projection for anonymous/unrelated callers, owned projection for the owner or a moderator
+   * Published projection for anonymous/unrelated callers, owned projection for the owner, mapped publisher or a moderator
    */
   200: ExtensionDetailResponse;
 };
@@ -817,6 +890,12 @@ export type GetExtensionsByIdResponse =
 
 export type PutExtensionsByIdData = {
   body?: ExtensionUpdate;
+  headers: {
+    /**
+     * Required strong publication token: quoted published_revision_id, or "none" when null.
+     */
+    'if-match': string;
+  };
   path: {
     id: string;
   };
@@ -842,6 +921,10 @@ export type PutExtensionsByIdErrors = {
    */
   409: Error;
   /**
+   * Published content changed; reload and rebuild the update
+   */
+  412: Error;
+  /**
    * Raw request exceeds 512 KiB
    */
   413: Error;
@@ -849,6 +932,10 @@ export type PutExtensionsByIdErrors = {
    * Body failed validation
    */
   422: Error;
+  /**
+   * If-Match publication token required
+   */
+  428: Error;
   /**
    * Extension write allowance exhausted; see Retry-After
    */
@@ -868,15 +955,13 @@ export type PutExtensionsByIdError =
 
 export type PutExtensionsByIdResponses = {
   /**
-   * Edit accepted as a pending revision. The published content is unchanged until a moderator approves it.
+   * Revision published immediately. A delisted extension stays hidden.
    */
-  202: {
-    result: {
-      identifier: string;
-      revision_id: string;
-      status: 'pending';
-    };
-  };
+  200: PublishedRevisionWriteResponse;
+  /**
+   * Pending initial review, or submitted by a machine without both publication grants.
+   */
+  202: PendingRevisionWriteResponse;
 };
 
 export type PutExtensionsByIdResponse =
@@ -983,6 +1068,12 @@ export type GetExtensionsByIdRevisionsByRevisionIdResponse =
 
 export type PutExtensionsByIdRevisionsByRevisionIdData = {
   body?: ExtensionUpdate;
+  headers: {
+    /**
+     * Required strong publication token: quoted published_revision_id, or "none" when null.
+     */
+    'if-match': string;
+  };
   path: {
     id: string;
     revisionId: string;
@@ -1009,6 +1100,10 @@ export type PutExtensionsByIdRevisionsByRevisionIdErrors = {
    */
   409: Error;
   /**
+   * Published content changed; reload and rebuild the update
+   */
+  412: Error;
+  /**
    * Raw request exceeds 512 KiB
    */
   413: Error;
@@ -1016,6 +1111,10 @@ export type PutExtensionsByIdRevisionsByRevisionIdErrors = {
    * Body failed validation
    */
   422: Error;
+  /**
+   * If-Match publication token required
+   */
+  428: Error;
   /**
    * Extension write allowance exhausted; see Retry-After
    */
@@ -1035,15 +1134,13 @@ export type PutExtensionsByIdRevisionsByRevisionIdError =
 
 export type PutExtensionsByIdRevisionsByRevisionIdResponses = {
   /**
-   * Replaced with a new pending revision ID. Published content and reviewed history are unchanged.
+   * Revision published immediately. A delisted extension stays hidden.
    */
-  202: {
-    result: {
-      identifier: string;
-      revision_id: string;
-      status: 'pending';
-    };
-  };
+  200: PublishedRevisionWriteResponse;
+  /**
+   * Pending proposal replaced; initial approval is still required.
+   */
+  202: PendingRevisionWriteResponse;
 };
 
 export type PutExtensionsByIdRevisionsByRevisionIdResponse =
@@ -1728,7 +1825,7 @@ export type PostExtensionsByIdRevisionsByRevisionIdApproveErrors = {
    */
   401: Error;
   /**
-   * The account is inactive or is not a moderator; machine clients are unregistered, revoked, stale after an ownership change, or hold neither can_publish nor the extensions:publish scope
+   * The account is inactive or is not a moderator; machine clients cannot approve revisions
    */
   403: Error;
   /**
@@ -1759,7 +1856,7 @@ export type PostExtensionsByIdRevisionsByRevisionIdApproveResponses = {
   200: {
     result: {
       id: string;
-      status: 'approved';
+      status: 'published';
       /**
        * Whether a notification email was dispatched - delivery itself is asynchronous
        */
@@ -1965,6 +2062,12 @@ export type PostExtensionsByIdRelistResponse =
 
 export type PostExtensionsByIdModeratorCorrectData = {
   body?: ModeratorCorrect;
+  headers: {
+    /**
+     * Required strong publication token: quoted published_revision_id, or "none" when null.
+     */
+    'if-match': string;
+  };
   path: {
     id: string;
   };
@@ -1994,6 +2097,10 @@ export type PostExtensionsByIdModeratorCorrectErrors = {
    */
   409: Error;
   /**
+   * Published content changed; reload and rebuild the correction
+   */
+  412: Error;
+  /**
    * Raw request exceeds 512 KiB
    */
   413: Error;
@@ -2001,6 +2108,10 @@ export type PostExtensionsByIdModeratorCorrectErrors = {
    * Path params, content, or correction_note failed validation
    */
   422: Error;
+  /**
+   * If-Match publication token required
+   */
+  428: Error;
   /**
    * Extension write allowance exhausted; see Retry-After
    */
@@ -2020,14 +2131,14 @@ export type PostExtensionsByIdModeratorCorrectError =
 
 export type PostExtensionsByIdModeratorCorrectResponses = {
   /**
-   * Content corrected and published. Recorded as an approved moderator revision; no author email is sent.
+   * Content corrected and published. Recorded as a published moderator correction; no author email is sent.
    */
   200: {
     result: {
       id: string;
       identifier: string;
       revision_id: string;
-      status: 'approved';
+      status: 'published';
     };
   };
 };
@@ -2185,7 +2296,7 @@ export type GetModerationCountsResponses = {
     result: {
       revisions: {
         pending: number;
-        approved: number;
+        published: number;
         rejected: number;
       };
       extensions: {
@@ -2338,7 +2449,7 @@ export type GetRevisionsData = {
   body?: never;
   path?: never;
   query?: {
-    status?: 'pending' | 'approved' | 'rejected';
+    status?: 'pending' | 'published' | 'rejected';
     limit?: number;
     cursor?: string;
   };

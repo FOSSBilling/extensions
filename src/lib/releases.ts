@@ -3,12 +3,14 @@ import valid from 'semver/functions/valid.js';
 import rcompare from 'semver/functions/rcompare.js';
 import type { Release } from '@/types';
 
-function releaseTime(release: Release): number {
+type SortableRelease = Pick<Release, 'tag' | 'date' | 'is_latest'>;
+
+function releaseTime(release: SortableRelease): number {
   const time = Date.parse(release.date);
   return Number.isFinite(time) ? time : Number.NEGATIVE_INFINITY;
 }
 
-function compareReleases(a: Release, b: Release): number {
+function compareReleases(a: SortableRelease, b: SortableRelease): number {
   const aVersion = valid(a.tag);
   const bVersion = valid(b.tag);
   if (aVersion && bVersion) {
@@ -22,22 +24,24 @@ function compareReleases(a: Release, b: Release): number {
   return aTime === bTime ? 0 : aTime > bTime ? -1 : 1;
 }
 
-export function latestRelease(
-  releases: readonly Release[],
-): Release | undefined {
+export function latestRelease<T extends SortableRelease>(
+  releases: readonly T[],
+): T | undefined {
   const selected = releases.find((release) => release.is_latest === true);
   if (selected) return selected;
   const stable = releases.filter((release) =>
     defaultLatestForVersion(release.tag),
   );
-  return (stable.length ? stable : releases).reduce<Release | undefined>(
+  return (stable.length ? stable : releases).reduce<T | undefined>(
     (latest, release) =>
       !latest || compareReleases(release, latest) < 0 ? release : latest,
     undefined,
   );
 }
 
-export function releasesDescending(releases: readonly Release[]): Release[] {
+export function releasesDescending<T extends SortableRelease>(
+  releases: readonly T[],
+): T[] {
   return [...releases].sort(compareReleases);
 }
 

@@ -67,10 +67,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.guard.mockResolvedValue({ sub: 'owner' });
   mocks.getMyExtension.mockResolvedValue({
+    published_revision_id: null,
     published: base,
     pending_revision: null,
   });
-  mocks.updateExtension.mockResolvedValue({});
+  mocks.updateExtension.mockResolvedValue({ status: 'published' });
+  mocks.replacePendingRevision.mockResolvedValue({ status: 'pending' });
 });
 describe('draft submission', () => {
   it('submits the merged content and returns success', async () => {
@@ -79,17 +81,23 @@ describe('draft submission', () => {
     expect(await response.json()).toEqual({
       success: true,
     });
-    expect(mocks.updateExtension).toHaveBeenCalledWith('example', {
-      ...base,
-      readme: '# Changed',
-    });
+    expect(mocks.updateExtension).toHaveBeenCalledWith(
+      'example',
+      {
+        ...base,
+        readme: '# Changed',
+      },
+      null,
+    );
   });
   it('rejects a README change when the baseline changes before submission', async () => {
     mocks.getMyExtension.mockResolvedValueOnce({
+      published_revision_id: null,
       published: base,
       pending_revision: null,
     });
     mocks.getMyExtension.mockResolvedValueOnce({
+      published_revision_id: null,
       published: { ...base, description: 'Another edit' },
       pending_revision: null,
     });
@@ -114,14 +122,16 @@ describe('draft submission', () => {
       409,
     );
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: base,
       pending_revision: { id: 'pending' },
     });
     expect((await POST(await context())).status).toBe(409);
     expect(mocks.updateExtension).not.toHaveBeenCalled();
   });
-  it('updates pending content while leaving published content alone', async () => {
+  it('publishes changes based on the pending content', async () => {
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: { ...base, readme: '# Published' },
       pending_revision: { id: 'pending', content: base },
     });
@@ -136,11 +146,13 @@ describe('draft submission', () => {
       'example',
       'pending',
       { ...base, readme: '# Changed' },
+      null,
     );
     expect(mocks.updateExtension).not.toHaveBeenCalled();
   });
   it('edits the first pending submission before anything is published', async () => {
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: null,
       pending_revision: { id: 'pending', content: base },
     });
@@ -154,6 +166,7 @@ describe('draft submission', () => {
       (await POST(await context({ pendingRevisionId: 'pending' }))).status,
     ).toBe(409);
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: base,
       pending_revision: { id: 'new-pending', content: base },
     });
@@ -165,6 +178,7 @@ describe('draft submission', () => {
   });
   it('handles a concurrent API review without falling back to a fresh submission', async () => {
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: base,
       pending_revision: { id: 'pending', content: base },
     });
@@ -179,16 +193,21 @@ describe('draft submission', () => {
   });
   it('uses the previous rejected submission when nothing was published', async () => {
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: null,
       last_review: { revision_id: 'rejected' },
     });
     mocks.getRevision.mockResolvedValue({ content: base });
     expect((await POST(await context())).status).toBe(200);
     expect(mocks.getRevision).toHaveBeenCalledWith('example', 'rejected');
-    expect(mocks.updateExtension).toHaveBeenCalledWith('example', {
-      ...base,
-      readme: '# Changed',
-    });
+    expect(mocks.updateExtension).toHaveBeenCalledWith(
+      'example',
+      {
+        ...base,
+        readme: '# Changed',
+      },
+      null,
+    );
   });
   it('rebuilds a rejected submission after its content has been compacted', async () => {
     const rebuilt = reconstructionContent(null);
@@ -204,6 +223,7 @@ describe('draft submission', () => {
       ],
     };
     mocks.getMyExtension.mockResolvedValue({
+      published_revision_id: null,
       published: null,
       pending_revision: null,
       last_review: { revision_id: 'rejected' },
@@ -233,7 +253,11 @@ describe('draft submission', () => {
       ),
     );
     expect(response.status).toBe(200);
-    expect(mocks.updateExtension).toHaveBeenCalledWith('example', restored);
+    expect(mocks.updateExtension).toHaveBeenCalledWith(
+      'example',
+      restored,
+      null,
+    );
   });
   it('rejects empty changes and malformed section edits', async () => {
     expect((await POST(await context({ sections: {} }))).status).toBe(422);
@@ -270,6 +294,7 @@ it('updates selected manifest metadata from a replacement ZIP and preserves the 
     },
   };
   mocks.getMyExtension.mockResolvedValue({
+    published_revision_id: null,
     published: null,
     pending_revision: { id: 'pending', content: managed },
   });
@@ -316,6 +341,7 @@ it('updates selected manifest metadata from a replacement ZIP and preserves the 
       download_url: replacement.download_url,
       releases: [replacement],
     }),
+    null,
   );
 });
 
@@ -326,6 +352,7 @@ it('keeps the pending revision when the replacement package is unavailable', asy
     sha256: 'b'.repeat(64),
   };
   mocks.getMyExtension.mockResolvedValue({
+    published_revision_id: null,
     published: null,
     pending_revision: { id: 'pending', content: base },
   });
@@ -353,6 +380,7 @@ it('updates only the directory description without fetching the release package'
     ],
   };
   mocks.getMyExtension.mockResolvedValue({
+    published_revision_id: null,
     published: managed,
     pending_revision: null,
   });
@@ -371,8 +399,47 @@ it('updates only the directory description without fetching the release package'
   );
   expect(response.status).toBe(200);
   expect(mocks.getPackage).not.toHaveBeenCalled();
-  expect(mocks.updateExtension).toHaveBeenCalledWith('example', {
-    ...managed,
-    description: 'Updated',
+  expect(mocks.updateExtension).toHaveBeenCalledWith(
+    'example',
+    {
+      ...managed,
+      description: 'Updated',
+    },
+    null,
+  );
+});
+
+it('keeps the publication token captured with the base even when a later read has the same content', async () => {
+  const token = '12345678-1234-4234-8234-123456789abc';
+  mocks.getMyExtension.mockResolvedValueOnce({
+    published: base,
+    pending_revision: null,
+    published_revision_id: token,
   });
+  mocks.getMyExtension.mockResolvedValueOnce({
+    published: base,
+    pending_revision: null,
+    published_revision_id: '87654321-1234-4234-8234-123456789abc',
+  });
+  mocks.updateExtension.mockRejectedValueOnce(
+    new ApiRequestError(412, 'PRECONDITION_FAILED', 'Reload and rebuild.'),
+  );
+  const response = await POST(await context());
+  expect(response.status).toBe(412);
+  expect(mocks.updateExtension).toHaveBeenCalledExactlyOnceWith(
+    'example',
+    { ...base, readme: '# Changed' },
+    token,
+  );
+  expect(mocks.setFlash).not.toHaveBeenCalled();
+});
+it('reports an accepted delisted save without promising public visibility', async () => {
+  mocks.getMyExtension.mockResolvedValue({
+    published: base,
+    pending_revision: null,
+    published_revision_id: null,
+    delisted: { reason: 'Investigation', at: '2026-01-01' },
+  });
+  expect((await POST(await context())).status).toBe(200);
+  expect(mocks.setFlash.mock.calls[0][2].title).toContain('Remains Delisted');
 });
