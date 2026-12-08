@@ -14,6 +14,11 @@ vi.mock('@/lib/cache', async (importOriginal) => ({
 }));
 
 it('marks local data stale after approval and leaves the CDN purge to the API', async () => {
+  const apiFetch = vi.fn(async () =>
+    Response.json({
+      result: { id: 'rev', status: 'approved', notified: true },
+    }),
+  );
   const invalidate = vi.fn(async () => {});
   const url = new URL(
     'https://extensions.example.test/account/admin/revisions/ext/rev/approve',
@@ -28,10 +33,7 @@ it('marks local data stale after approval and leaves the CDN purge to the API', 
       env: makeEnv({
         extensionsApi: {
           baseUrl: 'https://api.example.test',
-          fetch: async () =>
-            Response.json({
-              result: { id: 'rev', status: 'approved', notified: true },
-            }),
+          fetch: apiFetch,
         },
       }),
     },
@@ -40,6 +42,12 @@ it('marks local data stale after approval and leaves the CDN purge to the API', 
 
   await POST(context);
 
+  expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      method: 'POST',
+      url: 'https://api.example.test/extensions/v2/extensions/ext/revisions/rev/approve',
+    }),
+  );
   expect(markEdgeCachePurged).toHaveBeenCalledOnce();
   expect(invalidate).not.toHaveBeenCalled();
 });
