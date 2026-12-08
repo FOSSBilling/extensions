@@ -3,7 +3,7 @@ import { requireModerator } from '@/lib/auth-guard';
 import { createApiClient } from '@/lib/api/client';
 import { formAction } from '@/lib/form-action';
 import { formFlag, formString } from '@/lib/form';
-import { purgeDirectory } from '@/lib/cache-invalidate';
+import { markEdgeCachePurged } from '@/lib/cache';
 import { setFlash } from '@/lib/flash';
 
 export const POST: APIRoute = formAction<{ notify: boolean }>({
@@ -30,7 +30,8 @@ export const POST: APIRoute = formAction<{ notify: boolean }>({
       undefined,
       input.notify,
     );
-    purgeDirectory(context);
+    // The API purges the CDN tags. Mark this isolate's cached reads stale too.
+    if (context.cache.enabled) markEdgeCachePurged();
     if (input.notify && !result.notified) {
       await setFlash(context, env.sessionSecret, {
         category: 'warning',
