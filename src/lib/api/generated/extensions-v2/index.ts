@@ -182,6 +182,7 @@ export type {
   GetUsersMeErrors,
   GetUsersMeResponse,
   GetUsersMeResponses,
+  LegacyReadmeCorrection,
   Manifest,
   ManifestRequirements,
   ModeratorCorrect,

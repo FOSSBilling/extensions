@@ -526,29 +526,36 @@ export type DelistReason = {
   reason: string;
 };
 
-export type ModeratorCorrect = {
-  manifest_version: 1;
-  type:
-    | 'module'
-    | 'theme'
-    | 'payment-gateway'
-    | 'server-manager'
-    | 'domain-registrar'
-    | 'translation';
-  name: string;
-  description: string;
-  author: {
-    name: string;
-    url?: string;
-  };
-  requires: ManifestRequirements;
-  releases: Array<Release>;
-  homepage_url?: string;
-  license: string;
+export type ModeratorCorrect =
+  | {
+      manifest_version: 1;
+      type:
+        | 'module'
+        | 'theme'
+        | 'payment-gateway'
+        | 'server-manager'
+        | 'domain-registrar'
+        | 'translation';
+      name: string;
+      description: string;
+      author: {
+        name: string;
+        url?: string;
+      };
+      requires: ManifestRequirements;
+      releases: Array<Release>;
+      homepage_url?: string;
+      license: string;
+      readme: string;
+      source: Repository;
+      version: string;
+      download_url: string;
+      correction_note: string;
+    }
+  | LegacyReadmeCorrection;
+
+export type LegacyReadmeCorrection = {
   readme: string;
-  source: Repository;
-  version: string;
-  download_url: string;
   correction_note: string;
 };
 
@@ -2093,7 +2100,7 @@ export type PostExtensionsByIdModeratorCorrectErrors = {
    */
   404: Error;
   /**
-   * Extension is unpublished or delisted, or an edit is already awaiting review
+   * The extension is not eligible for this correction or already has a pending edit
    */
   409: Error;
   /**

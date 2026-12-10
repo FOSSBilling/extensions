@@ -1250,82 +1250,118 @@
         "additionalProperties": false
       },
       "ModeratorCorrect": {
-        "type": "object",
-        "properties": {
-          "manifest_version": { "type": "number", "enum": [1] },
-          "type": {
-            "type": "string",
-            "enum": [
-              "module",
-              "theme",
-              "payment-gateway",
-              "server-manager",
-              "domain-registrar",
-              "translation"
-            ]
-          },
-          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-          "description": { "type": "string", "minLength": 1, "maxLength": 500 },
-          "author": {
+        "anyOf": [
+          {
             "type": "object",
             "properties": {
-              "name": { "type": "string", "minLength": 1, "maxLength": 200 },
-              "url": { "type": "string", "maxLength": 2048, "format": "uri" }
+              "manifest_version": { "type": "number", "enum": [1] },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "module",
+                  "theme",
+                  "payment-gateway",
+                  "server-manager",
+                  "domain-registrar",
+                  "translation"
+                ]
+              },
+              "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "author": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "format": "uri"
+                  }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+              },
+              "requires": {
+                "$ref": "#/components/schemas/ManifestRequirements"
+              },
+              "releases": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Release" },
+                "minItems": 1,
+                "maxItems": 100
+              },
+              "homepage_url": {
+                "type": "string",
+                "maxLength": 2048,
+                "format": "uri"
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "^[A-Za-z0-9.\\-+_:() |]+$"
+              },
+              "readme": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100000
+              },
+              "source": { "$ref": "#/components/schemas/Repository" },
+              "version": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+              },
+              "download_url": {
+                "type": "string",
+                "maxLength": 2048,
+                "format": "uri"
+              },
+              "correction_note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
             },
-            "required": ["name"],
+            "required": [
+              "manifest_version",
+              "type",
+              "name",
+              "description",
+              "author",
+              "requires",
+              "releases",
+              "license",
+              "readme",
+              "source",
+              "version",
+              "download_url",
+              "correction_note"
+            ],
             "additionalProperties": false
           },
-          "requires": { "$ref": "#/components/schemas/ManifestRequirements" },
-          "releases": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/Release" },
-            "minItems": 1,
-            "maxItems": 100
-          },
-          "homepage_url": {
-            "type": "string",
-            "maxLength": 2048,
-            "format": "uri"
-          },
-          "license": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000,
-            "pattern": "^[A-Za-z0-9.\\-+_:() |]+$"
-          },
+          { "$ref": "#/components/schemas/LegacyReadmeCorrection" }
+        ]
+      },
+      "LegacyReadmeCorrection": {
+        "type": "object",
+        "properties": {
           "readme": { "type": "string", "minLength": 1, "maxLength": 100000 },
-          "source": { "$ref": "#/components/schemas/Repository" },
-          "version": {
-            "type": "string",
-            "maxLength": 100,
-            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
-          },
-          "download_url": {
-            "type": "string",
-            "maxLength": 2048,
-            "format": "uri"
-          },
           "correction_note": {
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
           }
         },
-        "required": [
-          "manifest_version",
-          "type",
-          "name",
-          "description",
-          "author",
-          "requires",
-          "releases",
-          "license",
-          "readme",
-          "source",
-          "version",
-          "download_url",
-          "correction_note"
-        ],
+        "required": ["readme", "correction_note"],
         "additionalProperties": false
       },
       "DeveloperApproval": {
@@ -4108,7 +4144,7 @@
             }
           },
           "409": {
-            "description": "Extension is unpublished or delisted, or an edit is already awaiting review",
+            "description": "The extension is not eligible for this correction or already has a pending edit",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" }

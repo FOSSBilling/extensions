@@ -15,6 +15,7 @@ import {
 import {
   buildExtensionUpdatePayload,
   ExtensionValidationError,
+  isLegacyListing,
 } from '@/lib/extension-form';
 import { formString } from '@/lib/form';
 import { formatDate } from '@/lib/format-date';
@@ -60,6 +61,7 @@ const correctable = Boolean(
   owned?.published && !owned?.delisted && !owned?.pendingRevision,
 );
 const base: Extension | null = owned?.published ?? null;
+const readmeOnly = base !== null && isLegacyListing(base);
 
 let error: string | null = null;
 const staleCorrectionMessage =
@@ -209,8 +211,9 @@ const title = base?.name || owned?.identifier || id;
         base && (
           <Fragment>
             <p class="text-muted-foreground text-sm">
-              For live listing corruption — a truncated readme, a broken link —
-              that should not wait for the author to resubmit.
+              {readmeOnly
+                ? 'Use this form to correct the README on this legacy listing.'
+                : 'Use this form to correct live listing content that cannot wait for the author to resubmit.'}
             </p>
             {error && (
               <p class="alert" data-variant="destructive" role="alert">
@@ -224,6 +227,7 @@ const title = base?.name || owned?.identifier || id;
                 value={publicationToken}
               />
               <DirectoryListingFields
+                readmeOnly={readmeOnly}
                 values={
                   submitted ?? {
                     description: base.description,

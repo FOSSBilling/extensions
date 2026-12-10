@@ -143,6 +143,25 @@ describe('directory submission forms', () => {
       download_url: published.download_url,
     });
   });
+  it('sends only the README when correcting a legacy listing', () => {
+    const {
+      artifact_id: _artifact,
+      sha256: _checksum,
+      ...legacyRelease
+    } = published.releases[0];
+    const form = extensionForm({
+      readme: '# Corrected',
+      description: 'Other edit',
+      source_url: 'https://elsewhere.test/repo',
+      download_url: 'https://elsewhere.test/archive.zip',
+    });
+    expect(
+      buildExtensionUpdatePayload(form, {
+        ...published,
+        releases: [legacyRelease],
+      }),
+    ).toEqual({ readme: '# Corrected' });
+  });
   it('infers the source host from the single URL field', () => {
     const payload = createPayload(
       extensionForm({ source_url: 'https://gitlab.com/example/source' }),
