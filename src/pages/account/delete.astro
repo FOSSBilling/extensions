@@ -1,4 +1,6 @@
 ---
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { accountBreadcrumb } from '@/lib/breadcrumbs';
 import Base from '../../layouts/Base.astro';
 import { requireUser } from '@/lib/auth-guard';
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api/client';
@@ -47,6 +49,7 @@ if (Astro.request.method === 'POST' && extensions.length === 0) {
 
 <Base title="Delete Account — FOSSBilling Extensions">
   <div class="max-w-2xl mx-auto space-y-6">
+    <Breadcrumb current="Delete Account" parents={[accountBreadcrumb]} />
     <h1 class="text-2xl font-semibold tracking-tight text-destructive">
       Delete Account
     </h1>

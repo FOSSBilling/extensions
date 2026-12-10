@@ -19,8 +19,9 @@ import {
 interface Props {
   content: StoredExtensionFields;
   developerName?: string;
+  showCompatibility?: boolean;
 }
-const { content, developerName } = Astro.props;
+const { content, developerName, showCompatibility = true } = Astro.props;
 const homepageUrl = content.homepage_url ?? content.website;
 const requires =
   latestRelease(content.releases ?? [])?.requires ?? content.requires;
@@ -159,7 +160,7 @@ const licenseHref = licenseUrl(content.license);
       </a>
     </dd>
   </div>
-  <div data-requirements-detail hidden={!requires}>
+  <div data-requirements-detail hidden={!showCompatibility || !requires}>
     <dt class="flex items-center gap-2 text-xs text-muted-foreground">
       <CircleCheck class="size-3.5" aria-hidden="true" />
       Compatibility

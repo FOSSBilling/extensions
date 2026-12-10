@@ -1,15 +1,16 @@
 ---
 import Base from '../../layouts/Base.astro';
-import DirectorySection from '@/components/DirectorySection.astro';
+import DirectoryBrowser from '@/components/DirectoryBrowser.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
 import { getDeveloperByIdentifier } from '@/lib/extensions-data';
 import {
   ApiRequestError,
   createApiClient,
   getApiErrorMessage,
   listExtensions,
-  type ExtensionListResponse,
+  paginateAll,
+  type ExtensionListItem,
 } from '@/lib/api/client';
-import { hasNextPage } from '@/lib/directory-pagination';
 import { getSessionUser } from '@/lib/session';
 import { requireUser } from '@/lib/auth-guard';
 import { formString } from '@/lib/form';
@@ -33,7 +34,9 @@ if (!id) {
 // on an invalid id, but keeps listExtensions off the critical path for every
 // valid request — the far more common case — and repeat misses hit the
 // per-colo data cache.
-const extensionsPromise = listExtensions(env, { developer_identifier: id });
+const extensionsPromise = paginateAll((cursor, limit) =>
+  listExtensions(env, { developer_identifier: id, cursor, limit }),
+);
 extensionsPromise.catch(() => {});
 
 const developer = await getDeveloperByIdentifier(env, id);
@@ -68,24 +71,27 @@ if (Astro.request.method === 'POST' && developer.unclaimed) {
   }
 }
 
-let extensionsPage: ExtensionListResponse | null = null;
+let extensions: ExtensionListItem[] = [];
 let extensionsError: string | null = null;
 try {
-  extensionsPage = await extensionsPromise;
+  extensions = await extensionsPromise;
 } catch (error) {
   extensionsError =
     error instanceof ApiRequestError
       ? error.message
       : 'Unable to load this developer’s extensions. Please try again.';
 }
-
-const extensions = extensionsPage?.result ?? [];
 ---
 
 <Base
   title={`${developer.name} — FOSSBilling Extensions`}
   description={`Browse extensions and components for FOSSBilling by ${developer.name}.`}
 >
+  <Breadcrumb
+    current={developer.name}
+    parents={[{ label: 'Developer' }]}
+    class="mb-4"
+  />
   <div class="flex items-center gap-4 mb-8">
     <DeveloperAvatar
       avatarUrl={developer.avatar_url}
@@ -185,29 +191,11 @@ const extensions = extensionsPage?.result ?? [];
   )}
 
   <h2 class="font-semibold mb-4">Extensions by {developer.name}</h2>
-  <div
-    data-extension-directory
-    data-api-url="/api/extensions/cards"
-    data-limit="50"
-    data-developer-id={developer.identifier}
-    data-has-more={
-      extensionsPage ? hasNextPage(extensionsPage.pagination) : false
-    }
-  >
-    {extensionsError ? (
-      <div class="card" role="alert">
-        <p class="text-muted-foreground">{extensionsError}</p>
-      </div>
-    ) : (
-      <>
-        <DirectorySection
-          extensions={extensions}
-          pagination={extensionsPage?.pagination}
-          emptyMessage="No published extensions yet."
-        />
-      </>
-    )}
-  </div>
+  {extensionsError ? (
+    <div class="card" role="alert">
+      <p class="text-muted-foreground">{extensionsError}</p>
+    </div>
+  ) : (
+    <DirectoryBrowser extensions={extensions} developerProfile />
+  )}
 </Base>
-
-<script src="../../scripts/extension-directory.ts"></script>

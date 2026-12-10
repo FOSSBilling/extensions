@@ -1,18 +1,24 @@
 ---
 import Base from './Base.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { accountBreadcrumb, type BreadcrumbItem } from '@/lib/breadcrumbs';
 import { Inbox, LayoutDashboard, Package, Users } from '@lucide/astro';
 
 interface Props {
   title: string;
   active: 'overview' | 'revisions' | 'extensions' | 'developers';
   description?: string;
+  breadcrumb?: string;
+  parents?: BreadcrumbItem[];
 }
 
-const { title, active, description } = Astro.props;
+const { title, active, description, breadcrumb, parents = [] } = Astro.props;
+const pageTitle = title.replace(' — FOSSBilling Extensions', '');
+const adminBreadcrumb = { label: 'Admin', href: '/account/admin' };
+const isOverview = active === 'overview';
 
 // Browser tab reads "<page> — Admin — FOSSBilling Extensions" while the
-// on-page H1 (derived from `title` below) stays just "<page>", since the
-// ADMIN eyebrow above it already provides the context.
+// on-page heading stays just "<page>".
 const docTitle = title.replace(
   ' — FOSSBilling Extensions',
   ' — Admin — FOSSBilling Extensions',
@@ -48,15 +54,18 @@ const NAV = [
 
 <Base title={docTitle}>
   <div class="space-y-6">
+    <Breadcrumb
+      current={isOverview ? adminBreadcrumb.label : (breadcrumb ?? pageTitle)}
+      parents={
+        isOverview
+          ? [accountBreadcrumb]
+          : [accountBreadcrumb, adminBreadcrumb, ...parents]
+      }
+    />
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div class="space-y-1">
-        <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Admin
-        </p>
         <h1 class="text-2xl font-semibold tracking-tight">
-          <slot name="title">
-            {title.replace(' — FOSSBilling Extensions', '')}
-          </slot>
+          <slot name="title">{pageTitle}</slot>
         </h1>
         {description && (
           <p class="text-sm text-muted-foreground">{description}</p>

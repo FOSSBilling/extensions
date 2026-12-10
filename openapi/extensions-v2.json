@@ -209,7 +209,14 @@
           "icon_url": { "type": "string", "maxLength": 2048 },
           "id": { "type": "string", "format": "uuid" },
           "identifier": { "type": "string" },
-          "developer": { "$ref": "#/components/schemas/PublicDeveloper" }
+          "developer": { "$ref": "#/components/schemas/PublicDeveloper" },
+          "fossbilling_requirement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S",
+            "description": "Declared FOSSBilling version constraint for the listed version"
+          }
         },
         "required": [
           "manifest_version",

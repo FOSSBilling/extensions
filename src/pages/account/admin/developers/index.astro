@@ -95,7 +95,16 @@ const pageDescription = isClaims
   : 'Approval is a trust badge, not a publish gate — profiles are live either way. An edit clears the badge until re-reviewed, unless still GitHub verified.';
 ---
 
-<Admin title={pageTitle} active="developers" description={pageDescription}>
+<Admin
+  title={pageTitle}
+  active="developers"
+  description={pageDescription}
+  parents={
+    isClaims
+      ? [{ label: 'Developer Profiles', href: '/account/admin/developers' }]
+      : []
+  }
+>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <nav class="flex gap-2" aria-label="Developer filter">
       {(['all', 'unapproved', 'unclaimed', 'claims'] as const).map((v) => (

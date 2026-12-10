@@ -1,60 +1,164 @@
 ---
+import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import type { ExtensionListItem } from '@/lib/api/client';
 import { extensionIconUrl } from '@/lib/extension-icon';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
-import { Package } from '@lucide/astro';
+import { directoryLicenseLabel } from '@/lib/license';
+import { describeConstraint } from '@/lib/requirements';
+import { EXTENSION_TYPE_LABELS } from '@/types';
+import {
+  CreditCard,
+  Globe,
+  Languages,
+  Package,
+  Paintbrush,
+  Puzzle,
+  Server,
+  User,
+} from '@lucide/astro';
 
 interface Props {
-  ext: ExtensionListItem;
+  extension: ExtensionListItem;
 }
 
-const { ext } = Astro.props;
-const iconUrl = extensionIconUrl(ext);
-const avifIconUrl = directoryAssetAvifUrl(iconUrl);
+const { extension } = Astro.props;
+const fossbillingConstraint = extension.fossbilling_requirement;
+const extensionHref = `/extension/${extension.identifier}`;
+const icon = extensionIconUrl(extension);
+const avif = directoryAssetAvifUrl(icon);
+const developer = extension.developer;
+const type = EXTENSION_TYPE_LABELS[extension.type];
+const typeIcons = {
+  module: Puzzle,
+  theme: Paintbrush,
+  'payment-gateway': CreditCard,
+  'server-manager': Server,
+  'domain-registrar': Globe,
+  translation: Languages,
+};
+const TypeIcon = typeIcons[extension.type];
+const version = /^\d/.test(extension.version)
+  ? `v${extension.version}`
+  : extension.version;
+const fullRequirement = fossbillingConstraint
+  ? describeConstraint(fossbillingConstraint)
+  : '';
+const compactRequirement = fossbillingConstraint
+  ? describeConstraint(fossbillingConstraint, { compact: true })
+  : '';
+const requirementHint = `FOSSBilling ${fullRequirement}`;
+const requirementHintId = `requirement-${extension.id}`;
 ---
 
-<!-- Prefetch is disabled: Cloudflare's edge refuses Sec-Purpose: prefetch
-     requests to Worker routes with an empty 503 (cf-speculation-refused),
-     so any prefetch strategy only produces console errors, never speed. -->
-<a
-  href={`/extension/${ext.identifier}`}
-  class="block"
-  data-extension-id={ext.id}
-  data-astro-prefetch="false"
+<li
+  data-extension-id={extension.id}
+  data-type={extension.type}
+  data-name={extension.name}
+  data-identifier={extension.identifier}
+  data-fossbilling={fossbillingConstraint}
+  data-license={directoryLicenseLabel(extension.license)}
+  data-approved={developer.approved ? '' : undefined}
+  data-search={`${extension.description} ${developer.name} ${developer.identifier} ${type}`}
 >
-  <article class="card hover:bg-muted/50 transition-colors h-full">
-    <section class="flex items-start space-x-4">
-      <div class="p-2 bg-primary/10 rounded-lg w-14 h-14 flex items-center justify-center shrink-0">
-        {iconUrl ? (
+  <article
+    class="card relative isolate h-full gap-3 overflow-visible transition-colors hover:bg-muted/40"
+    data-size="sm"
+  >
+    <header class="flex items-center gap-3">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-md border border-border/70">
+        {icon ? (
           <picture>
-            {avifIconUrl && <source type="image/avif" srcset={avifIconUrl} />}
+            {avif && <source type="image/avif" srcset={avif} />}
             <img
-              src={iconUrl}
-              width="40"
-              height="40"
-              class="w-10 h-10 object-contain"
-              alt={`${ext.name} icon`}
+              src={icon}
+              alt=""
+              width="32"
+              height="32"
+              class="size-8 object-contain"
               loading="lazy"
               decoding="async"
             />
           </picture>
         ) : (
-          <Package class="size-6 text-muted-foreground" aria-hidden="true" />
+          <Package class="size-5 text-muted-foreground" aria-hidden="true" />
         )}
+      </span>
+      <div class="min-w-0 wrap-anywhere">
+        <h2 class="text-base font-semibold leading-snug">
+          <a
+            href={extensionHref}
+            class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
+            data-astro-prefetch="false"
+          >
+            {extension.name}
+          </a>
+        </h2>
+        <a
+          href={`/developer/${developer.identifier}`}
+          class="relative z-10 mt-0.5 inline-flex max-w-full items-center gap-1 rounded-sm align-top text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          data-astro-prefetch="false"
+        >
+          <User class="size-3.5 shrink-0" aria-hidden="true" />
+          <span class="min-w-0 wrap-anywhere">{developer.name}</span>
+          <ProfileTrustBadge approved={developer.approved} publicView />
+        </a>
       </div>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-baseline space-x-2">
-          <h3 class="text-xl font-semibold leading-none tracking-tight">
-            {ext.name}
-          </h3>
-          <span class="text-sm text-muted-foreground">
-            v{ext.version || 'unknown'}
-          </span>
-        </div>
-        <p class="text-sm text-muted-foreground mt-1 truncate">
-          {ext.description}
-        </p>
+      <div class="ms-auto flex max-w-1/3 shrink-0 items-center gap-1.5 self-start text-end text-xs text-muted-foreground">
+        {version && (
+          <>
+            <p class="min-w-0 tabular-nums wrap-anywhere">
+              <span class="sr-only">Release </span>
+              {version}
+            </p>
+            <span
+              class="h-3 w-px shrink-0 bg-current opacity-40"
+              aria-hidden="true"
+            />
+          </>
+        )}
+        <span
+          class="relative z-10 inline-flex shrink-0 cursor-help rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+          role="img"
+          aria-label={type}
+          tabindex="0"
+          data-tooltip={type}
+          data-align="end"
+        >
+          <TypeIcon class="size-3.5" aria-hidden="true" />
+        </span>
       </div>
-    </section>
+    </header>
+    <div class="flex-1 px-4">
+      <p class="line-clamp-3 text-sm text-foreground/70 wrap-anywhere">
+        {extension.description}
+      </p>
+    </div>
+    {compactRequirement && (
+      <footer class="text-xs text-muted-foreground">
+        {compactRequirement !== fullRequirement ? (
+          <>
+            <a
+              href={`${extensionHref}#install-title`}
+              class="relative z-10 inline-block rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              data-tooltip={requirementHint}
+              data-align="start"
+              data-astro-prefetch="false"
+              aria-label={`FOSSBilling ${compactRequirement}`}
+              aria-describedby={requirementHintId}
+            >
+              FOSSBilling{' '}
+              <span class="underline decoration-dotted underline-offset-2">
+                {compactRequirement}
+              </span>
+            </a>
+            <span id={requirementHintId} hidden>
+              {requirementHint}
+            </span>
+          </>
+        ) : (
+          <p class="wrap-anywhere">FOSSBilling {compactRequirement}</p>
+        )}
+      </footer>
+    )}
   </article>
-</a>
+</li>

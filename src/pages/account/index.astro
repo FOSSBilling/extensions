@@ -1,4 +1,5 @@
 ---
+import Breadcrumb from '@/components/Breadcrumb.astro';
 import Base from '../../layouts/Base.astro';
 import { requireUser } from '@/lib/auth-guard';
 import {
@@ -102,6 +103,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
 
 <Base title="Your Account — FOSSBilling Extensions">
   <div class="max-w-3xl mx-auto space-y-8">
+    <Breadcrumb current="Your Account" />
     <header class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         <DeveloperAvatar avatarUrl={user.picture} type="user" size="sm" idp />
@@ -320,7 +322,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
       </section>
     </section>
 
-    <section class="card">
+    <section id="your-extensions" class="card scroll-mt-22">
       <header class="flex items-center justify-between">
         <h2 class="font-semibold">Your Extensions</h2>
         <a href="/account/extensions/new" class="btn" data-size="sm">

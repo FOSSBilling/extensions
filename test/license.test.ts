@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { licenseUrl } from '@/lib/license';
+import { directoryLicenseLabel, licenseUrl } from '@/lib/license';
 
 describe('license links', () => {
   it('links manifest SPDX license strings directly', () => {
@@ -39,4 +39,11 @@ describe('license links', () => {
     ).toBe('https://spdx.org/licenses/MIT.html');
     expect(licenseUrl(undefined)).toBeUndefined();
   });
+});
+
+it.each([
+  [' Apache License 2.0 ', 'Apache-2.0'],
+  ['MIT OR Apache-2.0', 'MIT OR Apache-2.0'],
+])('groups the catalogue license %s under %s', (license, label) => {
+  expect(directoryLicenseLabel(license)).toBe(label);
 });

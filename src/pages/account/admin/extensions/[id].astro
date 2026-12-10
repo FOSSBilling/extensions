@@ -65,6 +65,10 @@ const correctable = Boolean(
 <Admin
   title={`Extension: ${id} — FOSSBilling Extensions`}
   active="extensions"
+  breadcrumb={
+    ext?.published?.name ?? ext?.pending_revision?.content?.name ?? id
+  }
+  parents={[{ label: 'Extensions', href: '/account/admin/extensions' }]}
   description={`Live content, pending edits and review history for ${id}.`}
 >
   <div slot="actions">

@@ -57,19 +57,9 @@ if (historyQuery) {
 <Admin
   title={`Profile History${developerName ? `: ${developerName}` : ''} — FOSSBilling Extensions`}
   active="developers"
+  parents={[{ label: 'Developer Profiles', href: '/account/admin/developers' }]}
   description={`Recorded writes for ${developerName ?? 'this developer profile'}, newest first.`}
 >
-  <div slot="actions">
-    <a
-      href="/account/admin/developers"
-      class="btn"
-      data-size="sm"
-      data-variant="outline"
-    >
-      Back to Profiles
-    </a>
-  </div>
-
   <div class="flex flex-wrap items-center justify-end gap-3">
     <SearchForm placeholder="Search this timeline…" value={historyQuery} />
   </div>
