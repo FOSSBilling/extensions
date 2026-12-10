@@ -16,7 +16,8 @@ const {
   developerProfile = false,
   developerIdentifier,
 } = Astro.props;
-const showFilters = !developerProfile || extensions.length > 1;
+const showFilters =
+  extensions.length > 0 && (!developerProfile || extensions.length > 1);
 const hasRequirements = extensions.some(
   (extension) => extension.fossbilling_requirement,
 );
@@ -167,7 +168,18 @@ const licenses = [
 ) : extensions.length > 0 ? (
   <ExtensionCardGrid extensions={extensions} />
 ) : (
-  <p class="text-sm text-muted-foreground">No published extensions yet.</p>
+  <div class="mt-4 space-y-3">
+    <p class="text-sm text-muted-foreground">
+      {developerIdentifier
+        ? 'No extensions match the selected developer.'
+        : 'No published extensions yet.'}
+    </p>
+    {developerIdentifier && (
+      <a href="/" class="btn" data-variant="secondary" data-size="sm">
+        Clear Filters
+      </a>
+    )}
+  </div>
 )}
 
 <script src="../scripts/directory-browser.ts"></script>

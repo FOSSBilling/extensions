@@ -13,8 +13,7 @@ import { isSafeHttpUrl } from '@/lib/safe-url';
 interface Props {
   id: string;
   content: StoredExtensionFields;
-  developer: Pick<Developer, 'identifier' | 'name'>;
-  developerApproved?: boolean;
+  developer: Pick<Developer, 'identifier' | 'name' | 'approved'>;
   versionLabel?: string;
   parents?: BreadcrumbItem[];
   showDownload?: boolean;
@@ -23,7 +22,6 @@ const {
   id,
   content,
   developer,
-  developerApproved = false,
   versionLabel = 'Latest Release',
   parents,
   showDownload = true,
@@ -90,7 +88,10 @@ const downloadUrl = latest
         >
           <User class="size-3.5" aria-hidden="true" />
           {developer.name}
-          <ProfileTrustBadge approved={developerApproved} publicView />
+          <ProfileTrustBadge
+            approved={developer.approved ?? false}
+            publicView
+          />
         </a>
         <span aria-hidden="true">/</span>
         <span class="break-all">{id}</span>

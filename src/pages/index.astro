@@ -31,7 +31,10 @@ try {
     error instanceof ApiRequestError
       ? getApiErrorMessage(error)
       : "Couldn't load the directory. Refresh to try again.";
-  Astro.response.status = error instanceof ApiRequestError ? error.status : 502;
+  Astro.response.status =
+    error instanceof ApiRequestError && error.status >= 400
+      ? error.status
+      : 502;
   Astro.cache.set(false);
   Astro.response.headers.set('Cache-Control', 'no-store');
 }

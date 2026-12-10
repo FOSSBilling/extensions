@@ -93,7 +93,6 @@ const releasesView = Astro.url.searchParams.get('view') === 'releases';
             content={view.extension}
             developer={view.extension.developer}
             parents={[{ label: 'Extension' }]}
-            developerApproved={view.extension.developer.approved}
             showDownload={false}
           />
           <ExtensionInstallSummary
