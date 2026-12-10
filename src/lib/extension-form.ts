@@ -112,10 +112,18 @@ export function buildExtensionCreatePayload(
 }
 
 // Moderator corrections edit directory presentation without replacing the release.
+export function isLegacyListing(
+  extension: Pick<Extension, 'releases'>,
+): boolean {
+  return !extension.releases.some((release) => release.artifact_id);
+}
+
 export function buildExtensionUpdatePayload(
   form: FormData,
   existing: Extension,
-): ExtensionUpdate {
+): ExtensionUpdate | Pick<ExtensionUpdate, 'readme'> {
+  if (isLegacyListing(existing)) return { readme: formString(form, 'readme') };
+
   const latest = latestRelease(existing.releases);
   if (!latest?.artifact_id)
     throw new ExtensionValidationError(

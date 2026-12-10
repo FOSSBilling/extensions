@@ -713,7 +713,7 @@ export function createApiClient(env: ApplicationEnv, subject: string) {
     // in history by the directory UI.
     correctExtension: (
       extensionId: string,
-      payload: ExtensionUpdate,
+      payload: ExtensionUpdate | Pick<ExtensionUpdate, 'readme'>,
       correctionNote: string,
       expectedPublishedRevisionId: string | null,
     ) =>
