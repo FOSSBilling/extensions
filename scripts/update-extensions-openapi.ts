@@ -98,6 +98,20 @@ if (
   );
 }
 
+const revisionProperties = schemaProperties(schemas?.ExtensionRevision);
+const revisionStatuses = asObject(revisionProperties?.status)?.enum;
+if (
+  !Array.isArray(revisionStatuses) ||
+  !revisionStatuses.includes('published') ||
+  revisionStatuses.includes('approved') ||
+  !revisionProperties?.publication_method ||
+  !revisionProperties?.published_at
+) {
+  throw new Error(
+    'The fetched API must expose self-service publication and revision metadata.',
+  );
+}
+
 await mkdir('openapi', { recursive: true });
 await writeFile(
   'openapi/extensions-v2.json',

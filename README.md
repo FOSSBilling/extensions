@@ -4,7 +4,9 @@ The [official extension directory](https://extensions.fossbilling.org) for FOSSB
 
 ## Publishing extensions
 
-Create a developer profile from [your account](https://extensions.fossbilling.org/account), then upload a ready-to-install ZIP or link to a public GitHub Release ZIP asset. Submissions go through moderator review before publication.
+Create a developer profile from [your account](https://extensions.fossbilling.org/account), then upload a ready-to-install ZIP or link to a public GitHub Release ZIP asset. New extensions require moderator approval before their first publication. After acceptance, owner updates publish immediately and remain in revision history. Delisted extensions stay hidden when updated.
+
+Deploy the matching API and migration `0038` first. The generated client sends the captured `published_revision_id` as a required `If-Match` on updates; stale writes return `412` and keep the local draft for reconciliation.
 
 See the [package requirements](https://github.com/FOSSBilling/api/blob/main/services/api/src/services/extensions/v2/PACKAGING.md) and [badge URLs](https://github.com/FOSSBilling/api/blob/main/services/api/src/services/extensions/v2/README.md#public-badges).
 

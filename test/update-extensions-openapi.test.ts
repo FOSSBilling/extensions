@@ -18,6 +18,13 @@ const createDocument = () => ({
       },
       Pagination: createPaginationSchema(),
       ExtensionListItem: { properties: { id: { type: 'string' } } },
+      ExtensionRevision: {
+        properties: {
+          status: { enum: ['pending', 'published', 'rejected'] },
+          publication_method: { type: ['string', 'null'] },
+          published_at: { type: ['string', 'null'] },
+        },
+      },
       ExtensionContent: {
         properties: {
           manifest_version: { type: 'number', enum: [1] },
@@ -71,6 +78,7 @@ describe('OpenAPI snapshot update', () => {
       components: {
         schemas: {
           ExtensionContent: value.components.schemas.ExtensionContent,
+          ExtensionRevision: value.components.schemas.ExtensionRevision,
           Pagination: value.components.schemas.Pagination,
           ExtensionListItem: value.components.schemas.ExtensionListItem,
           ExtensionListResponse: {
@@ -146,6 +154,22 @@ describe('OpenAPI snapshot update', () => {
     ).rejects.toThrow('manifest v1');
     expect(writeFile).not.toHaveBeenCalled();
   });
+
+  it.each(['publication_method', 'published_at', 'approved'])(
+    'rejects a stale publication contract (%s) without writing',
+    async (field) => {
+      const value = createDocument();
+      const properties: Record<string, unknown> =
+        value.components.schemas.ExtensionRevision.properties;
+      if (field === 'approved')
+        properties.status = { enum: ['pending', 'approved', 'rejected'] };
+      else delete properties[field];
+      await expect(runUpdate(value)).rejects.toThrow(
+        'self-service publication',
+      );
+      expect(writeFile).not.toHaveBeenCalled();
+    },
+  );
 
   it('reports HTTP failures without writing', async () => {
     vi.stubGlobal(

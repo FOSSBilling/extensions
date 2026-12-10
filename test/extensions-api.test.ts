@@ -469,13 +469,14 @@ describe('generated Extensions v2 façade', () => {
     const result = await createApiClient(
       authenticatedEnv,
       'user-sub',
-    ).updateExtension('body-extension', payload);
+    ).updateExtension('body-extension', payload, null);
 
     const request = requestFrom(fetchMock);
     expect(new URL(request.url).pathname).toBe(
       '/extensions/v2/extensions/body-extension',
     );
     expect(request.method).toBe('PUT');
+    expect(request.headers.get('if-match')).toBe('"none"');
     expect(await request.json()).toEqual(payload);
     expect(result.revision_id).toBe('revision-2');
   });
@@ -555,7 +556,7 @@ describe('generated Extensions v2 façade', () => {
           id: '019a0000-0000-7000-8000-000000000001',
           identifier: 'live-ext',
           revision_id: 'rev-1',
-          status: 'approved',
+          status: 'published',
         },
       }),
     );
@@ -579,13 +580,14 @@ describe('generated Extensions v2 façade', () => {
     const result = await createApiClient(
       authenticatedEnv,
       'moderator-sub',
-    ).correctExtension('live-ext', payload, 'Fix truncated readme');
+    ).correctExtension('live-ext', payload, 'Fix truncated readme', null);
 
     const request = requestFrom(fetchMock);
     expect(requestUrl(fetchMock).pathname).toBe(
       '/extensions/v2/extensions/live-ext/moderator-correct',
     );
     expect(request.method).toBe('POST');
+    expect(request.headers.get('if-match')).toBe('"none"');
     // No notify opt-out travels: corrections never email the author (api#251).
     expect(requestUrl(fetchMock).searchParams.get('notify')).toBeNull();
     expect(await request.json()).toEqual({
@@ -596,7 +598,7 @@ describe('generated Extensions v2 façade', () => {
       id: '019a0000-0000-7000-8000-000000000001',
       identifier: 'live-ext',
       revision_id: 'rev-1',
-      status: 'approved',
+      status: 'published',
     });
   });
 
@@ -680,14 +682,14 @@ describe('generated Extensions v2 façade', () => {
     const response = await createApiClient(
       authenticatedEnv,
       'moderator-sub',
-    ).listModerationQueue('approved', { limit: 100, cursor: 'queue-cursor' });
+    ).listModerationQueue('published', { limit: 100, cursor: 'queue-cursor' });
 
     expect(response.pagination).toEqual({
       next_cursor: 'next-page',
       has_more: true,
     });
     expect(requestUrl(fetchMock).pathname).toBe('/extensions/v2/revisions');
-    expect(requestUrl(fetchMock).searchParams.get('status')).toBe('approved');
+    expect(requestUrl(fetchMock).searchParams.get('status')).toBe('published');
     expect(requestUrl(fetchMock).searchParams.get('cursor')).toBe(
       'queue-cursor',
     );

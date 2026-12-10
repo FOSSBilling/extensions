@@ -210,7 +210,7 @@ export function initRevisionQueue(): void {
         return;
       }
       frozenBtn.disabled = true;
-      frozenBtn.textContent = 'Loading Reviewed Content…';
+      frozenBtn.textContent = 'Loading Revision Content…';
       if (errorEl) errorEl.hidden = true;
       void (async () => {
         try {
@@ -264,7 +264,7 @@ export function initRevisionQueue(): void {
           wrap.hidden = false;
           frozenBtn.setAttribute('aria-expanded', 'true');
           frozenBtn.textContent =
-            frozenBtn.dataset.hide || 'Hide Reviewed Content';
+            frozenBtn.dataset.hide || 'Hide Revision Content';
         } finally {
           frozenBtn.disabled = false;
         }

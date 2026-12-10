@@ -49,7 +49,7 @@ import {
   type Extension,
   type ExtensionCreate,
   type ExtensionListItem,
-  type ExtensionRevision as GeneratedExtensionRevision,
+  type ExtensionRevision,
   type ExtensionRevisionSummary,
   type ExtensionUpdate,
   type GetExtensionsData,
@@ -125,11 +125,6 @@ export interface OwnedExtensionListResponse {
 
 export type AccountUser = User;
 
-// The generated allOf intersection drops null from compacted revision content.
-export type ExtensionRevision = Omit<GeneratedExtensionRevision, 'content'> & {
-  content: GeneratedExtensionRevision['content'] | null;
-};
-
 export type {
   PackageJob,
   PackageArtifact,
@@ -142,6 +137,7 @@ export type {
   Extension,
   ExtensionCreate,
   ExtensionListItem,
+  ExtensionRevision,
   ExtensionRevisionSummary,
   ExtensionUpdate,
   OwnedExtension,
@@ -321,13 +317,13 @@ async function unwrap<T>(result: {
 
 // Standard facade call: perform an SDK request, normalize its errors, and
 // return the body's `result` field.
-async function callResult<T>(
+async function callResult<T extends { result: unknown }>(
   request: Promise<{
-    data?: { result: T };
+    data?: T;
     error?: unknown;
     response?: Response;
   }>,
-): Promise<T> {
+): Promise<T['result']> {
   return (await unwrap(await request)).result;
 }
 
@@ -592,19 +588,36 @@ export function createApiClient(env: ApplicationEnv, subject: string) {
     createExtension: (payload: ExtensionCreate) =>
       callResult(postExtensions({ client, body: payload })),
 
-    updateExtension: (id: string, payload: ExtensionUpdate) =>
-      callResult(putExtensionsById({ client, path: { id }, body: payload })),
+    updateExtension: (
+      id: string,
+      payload: ExtensionUpdate,
+      expectedPublishedRevisionId: string | null,
+    ) =>
+      callResult(
+        putExtensionsById({
+          client,
+          path: { id },
+          body: payload,
+          headers: {
+            'if-match': JSON.stringify(expectedPublishedRevisionId ?? 'none'),
+          },
+        }),
+      ),
 
     replacePendingRevision: (
       id: string,
       revisionId: string,
       payload: ExtensionUpdate,
+      expectedPublishedRevisionId: string | null,
     ) =>
       callResult(
         putExtensionsByIdRevisionsByRevisionId({
           client,
           path: { id, revisionId },
           body: payload,
+          headers: {
+            'if-match': JSON.stringify(expectedPublishedRevisionId ?? 'none'),
+          },
         }),
       ),
 
@@ -696,18 +709,22 @@ export function createApiClient(env: ApplicationEnv, subject: string) {
 
     // Moderator correction of live content (api#251): unlike every other
     // moderation write there is no notify option and no author email — the
-    // correction is recorded as an approved moderator revision and surfaced
+    // correction is recorded as a published moderator revision and surfaced
     // in history by the directory UI.
     correctExtension: (
       extensionId: string,
       payload: ExtensionUpdate,
       correctionNote: string,
+      expectedPublishedRevisionId: string | null,
     ) =>
       callResult(
         postExtensionsByIdModeratorCorrect({
           client,
           path: { id: extensionId },
           body: { ...payload, correction_note: correctionNote },
+          headers: {
+            'if-match': JSON.stringify(expectedPublishedRevisionId ?? 'none'),
+          },
         }),
       ),
 

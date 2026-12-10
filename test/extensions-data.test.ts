@@ -127,6 +127,7 @@ describe('API-backed extension data adapters', () => {
 
   it('maps either detail view to the same shape, delisted state included', () => {
     const detail = toOwnedExtensionDetail({
+      published_revision_id: '019a0000-0000-7000-8000-000000000003',
       id: '019a0000-0000-7000-8000-000000000002',
       identifier: 'example',
       developer,
@@ -157,6 +158,9 @@ describe('API-backed extension data adapters', () => {
     });
 
     expect(detail.published?.name).toBe('Example');
+    expect(detail.publishedRevisionId).toBe(
+      '019a0000-0000-7000-8000-000000000003',
+    );
     expect(detail.delisted).toEqual({
       reason: 'gone',
       at: '2026-02-01T00:00:00Z',

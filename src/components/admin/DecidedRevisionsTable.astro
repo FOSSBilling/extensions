@@ -3,34 +3,39 @@ import { formatDateTime } from '@/lib/format-date';
 import type { ExtensionRevisionSummary } from '@/lib/api/client';
 import StatusBadge from './StatusBadge.astro';
 
-// Tooltip for the decision badge: "Approved on <date>." today, expanding to
-// "Approved on <date>, by <user>." once reviewer names are exposed (the API
-// already records reviewer_id on every decision).
+// Publications and rejections have their own timestamps.
 function decisionTitle(
-  status: 'approved' | 'rejected',
+  status: 'published' | 'rejected',
   reviewedAt: string | null,
   reviewerName: string | null = null,
 ): string | undefined {
   if (!reviewedAt) return undefined;
-  const verb = status === 'approved' ? 'Approved' : 'Rejected';
+  const verb = status === 'published' ? 'Published' : 'Rejected';
   const when = `on ${formatDateTime(reviewedAt)}`;
   return reviewerName
     ? `${verb} ${when}, by ${reviewerName}.`
     : `${verb} ${when}.`;
 }
 
-// Audit view for decided (approved/rejected) revisions: dense rows with the
+// Audit view for decided (published/rejected) revisions: dense rows with the
 // decision, dates, and note at a glance, plus an expandable frozen-content
-// row showing exactly what was reviewed. The toggle is wired by the shared
+// row showing exactly what was submitted. The toggle is wired by the shared
 // queue client script via [data-frozen] (labels from data-show/data-hide).
 interface Props {
   revisions: ExtensionRevisionSummary[];
-  status: 'approved' | 'rejected';
+  status: 'published' | 'rejected';
 }
 
 const { revisions, status } = Astro.props;
-// Rejections have a dedicated note column. Approved correction notes stay
+// Rejections have a dedicated note column. Publication correction notes stay
 // in the summary so compacted bodies cannot hide the review metadata.
+const publicationLabels = {
+  moderator_review: 'Moderator approval',
+  moderator_correction: 'Moderator correction',
+  owner_update: 'Owner update',
+  machine_publish: 'Machine publication',
+  legacy_unknown: 'Historical publication',
+};
 const showNote = status === 'rejected';
 const DETAIL_COLUMNS = showNote ? 5 : 4;
 ---
@@ -67,6 +72,11 @@ const DETAIL_COLUMNS = showNote ? 5 : 4;
                 </p>
                 <p class="text-xs text-muted-foreground">
                   {r.extension_identifier}
+                  {r.publication_method && (
+                    <span class="block">
+                      {publicationLabels[r.publication_method]}
+                    </span>
+                  )}
                 </p>
                 {!showNote && r.review_note && (
                   <p
@@ -83,12 +93,12 @@ const DETAIL_COLUMNS = showNote ? 5 : 4;
               <td class="px-4 py-2 whitespace-nowrap">
                 <span
                   title={decisionTitle(
-                    r.status === 'approved' ? 'approved' : 'rejected',
-                    r.reviewed_at,
+                    r.status === 'published' ? 'published' : 'rejected',
+                    r.published_at ?? r.reviewed_at,
                   )}
                 >
                   <StatusBadge
-                    status={r.status === 'approved' ? 'approved' : 'rejected'}
+                    status={r.status === 'published' ? 'published' : 'rejected'}
                   />
                 </span>
               </td>
@@ -108,13 +118,13 @@ const DETAIL_COLUMNS = showNote ? 5 : 4;
                   data-variant="ghost"
                   data-frozen
                   disabled={!r.content_available}
-                  data-show="Show Reviewed Content"
-                  data-hide="Hide Reviewed Content"
+                  data-show="Show Revision Content"
+                  data-hide="Hide Revision Content"
                   aria-expanded="false"
                   aria-controls={`frozen-wrap-${r.id}`}
                 >
                   {r.content_available
-                    ? 'Show Reviewed Content'
+                    ? 'Show Revision Content'
                     : r.compacted_at
                       ? 'Content No Longer Retained'
                       : 'Content Unavailable'}
@@ -133,7 +143,7 @@ const DETAIL_COLUMNS = showNote ? 5 : 4;
                     <thead>
                       <tr>
                         <th class="text-left py-1 pr-3 w-32">Field</th>
-                        <th class="text-left py-1">Reviewed Content</th>
+                        <th class="text-left py-1">Revision Content</th>
                       </tr>
                     </thead>
                     <tbody data-frozen-body></tbody>
