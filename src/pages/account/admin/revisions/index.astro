@@ -30,9 +30,10 @@ const user = guard;
 const api = createApiClient(env, user.sub);
 
 const statusParam = Astro.url.searchParams.get('status');
+const queueStatus = statusParam === 'approved' ? 'published' : statusParam;
 const status: RevisionStatus =
-  statusParam === 'published' || statusParam === 'rejected'
-    ? statusParam
+  queueStatus === 'published' || queueStatus === 'rejected'
+    ? queueStatus
     : 'pending';
 const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
 

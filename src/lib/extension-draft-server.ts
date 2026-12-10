@@ -52,6 +52,5 @@ export async function prepareExtensionDraft(
     pending,
     published: owned.published,
     publishedRevisionId: owned.published_revision_id,
-    delisted: owned.delisted,
   };
 }

@@ -162,6 +162,22 @@ describe('OpenAPI snapshot update', () => {
     expect(writeFile).not.toHaveBeenCalled();
   });
 
+  it.each(['publication_method', 'published_at', 'approved'])(
+    'rejects a stale publication contract (%s) without writing',
+    async (field) => {
+      const value = createDocument();
+      const properties: Record<string, unknown> =
+        value.components.schemas.ExtensionRevision.properties;
+      if (field === 'approved')
+        properties.status = { enum: ['pending', 'approved', 'rejected'] };
+      else delete properties[field];
+      await expect(runUpdate(value)).rejects.toThrow(
+        'self-service publication',
+      );
+      expect(writeFile).not.toHaveBeenCalled();
+    },
+  );
+
   it('reports HTTP failures without writing', async () => {
     vi.stubGlobal(
       'fetch',

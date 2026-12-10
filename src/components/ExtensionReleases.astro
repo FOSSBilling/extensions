@@ -30,11 +30,16 @@ const latest = latestRelease(releases);
           {release.tag === latest?.tag ? ' · Latest Release' : ''}
         </p>
         <p class="mt-1 text-xs text-muted-foreground">
-          {release.date} · FOSSBilling{' '}
-          {compatibilityLabel(
-            release.requires?.fossbilling ??
-              release.min_fossbilling_version ??
-              '*',
+          {release.date}
+          {(release.requires?.fossbilling ||
+            release.min_fossbilling_version) && (
+            <>
+              {' · FOSSBilling '}
+              {compatibilityLabel(
+                release.requires?.fossbilling ??
+                  `>=${release.min_fossbilling_version}`,
+              )}
+            </>
           )}
           {release.requires?.php
             ? ` · PHP ${compatibilityLabel(release.requires?.php)}`

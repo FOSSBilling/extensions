@@ -62,6 +62,8 @@ const correctable = Boolean(
 const base: Extension | null = owned?.published ?? null;
 
 let error: string | null = null;
+const staleCorrectionMessage =
+  'Published content changed. Your correction has been kept below. Reopen this edit page in a new tab and reconcile your changes before submitting again.';
 // Falls back to the just-submitted values on a failed correction, so the
 // form doesn't reset to the published content and discard the edit — same
 // submitted echo as the author edit page.
@@ -97,7 +99,7 @@ if (
       throw new ApiRequestError(
         412,
         'PRECONDITION_FAILED',
-        'Published content changed. Your correction has been kept below. Reload and reconcile it before submitting again.',
+        staleCorrectionMessage,
       );
     const payload = buildExtensionUpdatePayload(form, base);
     await api.correctExtension(
@@ -117,7 +119,9 @@ if (
   } catch (e) {
     error =
       e instanceof ApiRequestError
-        ? getApiErrorMessage(e)
+        ? e.status === 412
+          ? staleCorrectionMessage
+          : getApiErrorMessage(e)
         : e instanceof ExtensionValidationError
           ? e.message
           : 'Something went wrong correcting this extension. Please try again.';

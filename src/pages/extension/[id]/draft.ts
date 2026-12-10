@@ -38,7 +38,6 @@ export const POST: APIRoute = async (context) => {
       pending,
       published,
       publishedRevisionId,
-      delisted,
     } = await prepareExtensionDraft(api, id, draft);
     if (JSON.stringify(changed) === JSON.stringify(base))
       return fail('There are no changes to submit.');
@@ -56,9 +55,7 @@ export const POST: APIRoute = async (context) => {
     await setFlash(context, env.sessionSecret, {
       title:
         result.status === 'published'
-          ? delisted
-            ? 'Changes Saved. Extension Remains Delisted.'
-            : 'Changes Published.'
+          ? 'Changes Saved.'
           : pending
             ? 'Pending Submission Updated.'
             : 'Changes Submitted for Review.',
