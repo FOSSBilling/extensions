@@ -18,6 +18,11 @@ const {
 } = Astro.props;
 const showFilters =
   extensions.length > 0 && (!developerProfile || extensions.length > 1);
+const types = developerProfile
+  ? EXTENSION_TYPES.filter((type) =>
+      extensions.some((extension) => extension.type === type),
+    )
+  : EXTENSION_TYPES;
 const hasRequirements = extensions.some(
   (extension) => extension.fossbilling_requirement,
 );
@@ -50,7 +55,7 @@ const licenses = [
         </div>
         <select class="select w-full" name="type" aria-label="Extension Type">
           <option value="">All Types</option>
-          {EXTENSION_TYPES.map((type) => (
+          {types.map((type) => (
             <option value={type}>{EXTENSION_TYPE_LABELS[type]}</option>
           ))}
         </select>

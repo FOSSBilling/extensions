@@ -1,9 +1,4 @@
-// Only humanize a simple lower bound. Composer and compound constraints stay
-// verbatim so presentation cannot change their meaning.
-export function compatibilityLabel(constraint: string): string {
-  const minimum = constraint.trim().match(/^>=\s*(\d+(?:\.\d+){0,2})$/);
-  return minimum ? `${minimum[1]} or Later` : constraint;
-}
+import type { Requirements } from '@/types';
 
 export function describeConstraint(
   constraint: string,
@@ -18,4 +13,23 @@ export function describeConstraint(
   return compact
     ? `≥${minimum}, <${maximum}`
     : `${minimum} or later (before ${maximum})`;
+}
+
+export function requirementLabels(
+  requires?: Requirements,
+  minimumFossbilling?: string,
+): string[] {
+  const fossbilling =
+    requires?.fossbilling?.trim() ||
+    (minimumFossbilling ? `>=${minimumFossbilling}` : '');
+  return [
+    ...(fossbilling ? [`FOSSBilling ${describeConstraint(fossbilling)}`] : []),
+    ...(requires?.php?.trim()
+      ? [`PHP ${describeConstraint(requires.php)}`]
+      : []),
+    ...Object.entries(requires?.modules ?? {}).map(
+      ([name, constraint]) =>
+        `${name} module ${describeConstraint(constraint)}`,
+    ),
+  ];
 }

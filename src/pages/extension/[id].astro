@@ -5,7 +5,7 @@ import { loadExtensionView, type ExtensionView } from '@/lib/extension-view';
 import { extensionIconUrl } from '@/lib/extension-icon';
 import { getSessionUser } from '@/lib/session';
 import ExtensionHeader from '@/components/ExtensionHeader.astro';
-import ExtensionInstallSummary from '@/components/ExtensionInstallSummary.astro';
+import ExtensionInstallHelp from '@/components/ExtensionInstallHelp.astro';
 import ExtensionWorkspace from '@/components/ExtensionWorkspace.astro';
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api/client';
 
@@ -70,6 +70,7 @@ const releasesView = Astro.url.searchParams.get('view') === 'releases';
   }
   description={shareDescription}
   image={shareImage}
+  mainClass={ext ? 'pt-4 pb-6 sm:pt-6 sm:pb-10' : undefined}
 >
   {detailError || !view ? (
     <div
@@ -83,7 +84,12 @@ const releasesView = Astro.url.searchParams.get('view') === 'releases';
       </a>
     </div>
   ) : (
-    <div class="mx-auto max-w-6xl space-y-8">
+    <div
+      class:list={[
+        'mx-auto max-w-6xl',
+        ext ? 'space-y-4 sm:space-y-5' : 'space-y-8',
+      ]}
+    >
       {view.kind === 'owner' ? (
         <OwnerExtensionView owned={view.owned} userId={view.userId} />
       ) : (
@@ -93,18 +99,14 @@ const releasesView = Astro.url.searchParams.get('view') === 'releases';
             content={view.extension}
             developer={view.extension.developer}
             parents={[{ label: 'Extension' }]}
-            showDownload={false}
-          />
-          <ExtensionInstallSummary
-            extension={view.extension}
-            releasesView={releasesView}
-          />
+          >
+            <ExtensionInstallHelp slot="install" extension={view.extension} />
+          </ExtensionHeader>
           <ExtensionWorkspace
             id={view.extension.identifier}
             content={view.extension}
             developerName={view.extension.developer.name}
             releases={releasesView}
-            showCompatibility={false}
           />
         </>
       )}

@@ -112,6 +112,15 @@ describe('diffRevisionContent', () => {
     expect(byField.name.newUrl).toBeNull();
   });
 
+  it('links to legacy GitHub repositories with full URLs', () => {
+    const rows = diffRevisionContent(null, {
+      source: { type: 'github', repo: 'https://github.com/org/old' },
+    });
+    expect(rows.find((row) => row.field === 'source')?.newUrl).toBe(
+      'https://github.com/org/old',
+    );
+  });
+
   it('leaves source URLs empty when either side has no source', () => {
     const rows = diffRevisionContent(null, { name: 'Brand new' });
     const byField = Object.fromEntries(rows.map((r) => [r.field, r]));

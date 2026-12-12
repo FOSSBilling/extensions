@@ -56,20 +56,20 @@ const state: IconState = approved
 const tooltip =
   state === 'approved'
     ? githubOrgVerified === true
-      ? 'Approved and GitHub identity verified.'
+      ? 'Approved and GitHub identity verified'
       : githubOrgVerified === false
         ? 'Approved — GitHub verification no longer matches.'
-        : 'Approved.'
+        : 'Approved'
     : state === 'github-verified'
       ? verifiedAtText
-        ? `GitHub identity verified (last checked ${verifiedAtText}).`
-        : 'GitHub identity verified.'
+        ? `GitHub identity verified (last checked ${verifiedAtText})`
+        : 'GitHub identity verified'
       : state === 'mismatch'
         ? verifiedAtText
           ? `GitHub identity doesn't match (last checked ${verifiedAtText}).`
           : "GitHub identity doesn't match."
         : state === 'neutral'
-          ? 'Not yet reviewed.'
+          ? 'Not yet reviewed'
           : undefined;
 ---
 
