@@ -3,21 +3,29 @@ import { Copy } from '@lucide/astro';
 interface Props {
   sha256?: string;
   tag: string;
+  showLabel?: boolean;
 }
-const { sha256, tag } = Astro.props;
+const { sha256, tag, showLabel = false } = Astro.props;
 ---
 
 {sha256 && (
   <>
-    <span aria-hidden="true">{' · '}</span>
+    {!showLabel && <span aria-hidden="true">{' · '}</span>}
     <button
       type="button"
       data-release-checksum={sha256}
       aria-label={`Copy SHA-256 for Release ${tag}`}
       title={`sha256:${sha256}`}
-      class="inline-flex cursor-pointer items-center gap-1 align-middle font-mono text-muted-foreground/80 hover:text-foreground focus-visible:text-foreground"
+      class:list={[
+        'inline-flex cursor-pointer items-center gap-1 align-middle hover:text-foreground focus-visible:text-foreground',
+        showLabel
+          ? 'min-h-8 text-muted-foreground underline underline-offset-4'
+          : 'font-mono text-muted-foreground/80',
+      ]}
     >
-      <span data-checksum-label>{sha256.slice(-8)}</span>
+      <span data-checksum-label>
+        {showLabel ? 'Copy SHA-256' : sha256.slice(-8)}
+      </span>
       <Copy class="size-3" aria-hidden="true" />
     </button>
     <span

@@ -1,0 +1,88 @@
+---
+import { Download } from '@lucide/astro';
+import ReleaseChecksum from './ReleaseChecksum.astro';
+import type { StoredExtensionFields } from '@/lib/extensions-data';
+import { releaseDownloadHref } from '@/lib/extension-package';
+import { formatShortDate } from '@/lib/format-date';
+import { isPackageDownloadPath } from '@/lib/package-download';
+import { requirementLabels } from '@/lib/requirements';
+import { isSafeHttpUrl } from '@/lib/safe-url';
+
+interface Props {
+  release: NonNullable<StoredExtensionFields['releases']>[number];
+  isLatest: boolean;
+}
+
+const { release, isLatest } = Astro.props;
+const version = /^\d/.test(release.tag) ? `v${release.tag}` : release.tag;
+const downloadHref = releaseDownloadHref(release);
+const hasDownload =
+  isSafeHttpUrl(downloadHref) || isPackageDownloadPath(downloadHref);
+const changelogHref = isSafeHttpUrl(release.changelog_url)
+  ? release.changelog_url
+  : undefined;
+const requirements = requirementLabels(
+  release.requires,
+  release.min_fossbilling_version,
+);
+let date = release.date;
+try {
+  date = formatShortDate(date);
+} catch {
+  // Leave dates from legacy listings as supplied if they cannot be formatted.
+}
+---
+
+<li class="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5">
+  <div class="min-w-0">
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold wrap-anywhere">
+      <span>{version}</span>
+      {isLatest && (
+        <span class="badge" data-variant="secondary">
+          Latest
+        </span>
+      )}
+      <time
+        class="text-xs font-normal text-muted-foreground"
+        datetime={release.date}
+      >
+        {date}
+      </time>
+    </p>
+    {requirements.length > 0 && (
+      <p class="mt-1 text-sm text-muted-foreground wrap-anywhere">
+        Requires {requirements.join(' · ')}
+      </p>
+    )}
+  </div>
+  {(changelogHref || release.sha256 || hasDownload) && (
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground sm:shrink-0">
+      {changelogHref && (
+        <a
+          href={changelogHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground"
+          aria-label={`Changelog for ${release.tag}`}
+        >
+          Changelog
+        </a>
+      )}
+      <ReleaseChecksum sha256={release.sha256} tag={release.tag} showLabel />
+      {hasDownload && (
+        <a
+          href={downloadHref}
+          aria-label={`Download Release ${release.tag}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn ms-auto shrink-0 text-foreground"
+          data-variant="outline"
+          data-size="sm"
+        >
+          <Download class="size-3.5" aria-hidden="true" />
+          Download
+        </a>
+      )}
+    </div>
+  )}
+</li>

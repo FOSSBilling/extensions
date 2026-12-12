@@ -1,0 +1,107 @@
+---
+import type { Extension, ExtensionType } from '@/types';
+
+interface Props {
+  extension: Extension;
+}
+
+const { extension } = Astro.props;
+const adminPaths: Partial<Record<ExtensionType, string>> = {
+  module: 'Extensions → Overview → Extension Directory',
+  'payment-gateway':
+    'System → Payment Gateways → Install from the Extension Directory',
+  'domain-registrar':
+    'System → Domain Registration → Install from the Extension Directory',
+};
+const adminPath = adminPaths[extension.type];
+---
+
+<div class="hover-card static">
+  <button
+    id="install-title"
+    type="button"
+    class="btn scroll-mt-24 px-1.5 font-normal text-muted-foreground hover:text-foreground focus-visible:underline aria-expanded:text-foreground"
+    data-variant="link"
+    aria-controls="install-instructions"
+    aria-expanded="false"
+  >
+    How to Install
+  </button>
+  <div
+    id="install-instructions"
+    data-popover
+    data-align="end"
+    class="w-80 max-w-[calc(100vw-2rem)] leading-relaxed wrap-anywhere"
+  >
+    {adminPath ? (
+      <p>
+        In your FOSSBilling admin panel, open <strong>{adminPath}</strong>. Find{' '}
+        {extension.name} and choose <strong>Install</strong>.
+      </p>
+    ) : (
+      <p>
+        {extension.readme?.trim()
+          ? 'See the README for installation and setup instructions.'
+          : 'Installation instructions are not available for this extension.'}
+      </p>
+    )}
+  </div>
+</div>
+
+<style>
+  button[aria-expanded='true'] + [data-popover] {
+    visibility: visible;
+    opacity: 1;
+    scale: 1;
+    translate: 0;
+    transition-delay: 0s;
+  }
+
+  [data-dismissed] > [data-popover] {
+    visibility: hidden;
+    opacity: 0;
+  }
+</style>
+
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('#install-title');
+  const card = trigger?.parentElement;
+
+  if (trigger && card) {
+    const isExpanded = () => trigger.getAttribute('aria-expanded') === 'true';
+    const setExpanded = (expanded: boolean) => {
+      trigger.setAttribute('aria-expanded', String(expanded));
+      card.toggleAttribute('data-dismissed', !expanded);
+    };
+    const showLinkedInstructions = () => {
+      if (location.hash === '#install-title') setExpanded(true);
+    };
+
+    trigger.addEventListener('click', () => setExpanded(!isExpanded()));
+    trigger.addEventListener('focus', () =>
+      card.removeAttribute('data-dismissed'),
+    );
+    card.addEventListener('pointerenter', () =>
+      card.removeAttribute('data-dismissed'),
+    );
+    document.addEventListener('click', (event) => {
+      if (
+        event.target instanceof Node &&
+        !card.contains(event.target) &&
+        isExpanded()
+      ) {
+        setExpanded(false);
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        (isExpanded() || card.matches(':hover, :focus-within'))
+      ) {
+        setExpanded(false);
+      }
+    });
+    window.addEventListener('hashchange', showLinkedInstructions);
+    showLinkedInstructions();
+  }
+</script>

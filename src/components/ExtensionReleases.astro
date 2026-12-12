@@ -1,7 +1,8 @@
 ---
 import { Copy } from '@lucide/astro';
 import ReleaseChecksum from './ReleaseChecksum.astro';
-import { compatibilityLabel } from '@/lib/requirements';
+import ExtensionReleaseRow from './ExtensionReleaseRow.astro';
+import { requirementLabels } from '@/lib/requirements';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
 import { latestRelease, releasesDescending } from '@/lib/releases';
 import { releaseDownloadHref } from '@/lib/extension-package';
@@ -22,64 +23,57 @@ const latest = latestRelease(releases);
   </template>
 )}
 <ul data-release-list class="divide-y">
-  {releasesDescending(releases).map((release) => (
-    <li class="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6">
-      <div class="min-w-0 max-w-full">
-        <p class="text-sm font-semibold">
-          {release.tag}
-          {release.tag === latest?.tag ? ' · Latest Release' : ''}
-        </p>
-        <p class="mt-1 text-xs text-muted-foreground">
-          {release.date}
-          {(release.requires?.fossbilling ||
-            release.min_fossbilling_version) && (
-            <>
-              {' · FOSSBilling '}
-              {compatibilityLabel(
-                release.requires?.fossbilling ??
-                  `>=${release.min_fossbilling_version}`,
-              )}
-            </>
-          )}
-          {release.requires?.php
-            ? ` · PHP ${compatibilityLabel(release.requires?.php)}`
-            : ''}
-        </p>
-        <p class="mt-2 max-w-xl text-xs text-muted-foreground">
-          <a
-            href={
-              isSafeHttpUrl(release.download_url)
-                ? releaseDownloadHref(release)
-                : undefined
-            }
-            aria-label={`Download Release ${release.tag}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            class:list={[
-              'break-all underline-offset-4',
-              { underline: isSafeHttpUrl(release.download_url) },
-            ]}
-          >
-            Download
-          </a>
-          <ReleaseChecksum sha256={release.sha256} tag={release.tag} />
-          {release.changelog_url && isSafeHttpUrl(release.changelog_url) && (
-            <span class="whitespace-nowrap">
-              <span aria-hidden="true">{' | '}</span>
-              <a
-                href={release.changelog_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="underline underline-offset-4"
-                aria-label={`Changelog for ${release.tag}`}
-              >
-                Changelog
-              </a>
-            </span>
-          )}
-        </p>
-      </div>
-      {showActions && (
+  {releasesDescending(releases).map((release) =>
+    showActions ? (
+      <li class="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6">
+        <div class="min-w-0 max-w-full">
+          <p class="text-sm font-semibold">
+            {release.tag}
+            {release.tag === latest?.tag ? ' · Latest Release' : ''}
+          </p>
+          <p class="mt-1 text-xs text-muted-foreground">
+            {[
+              release.date,
+              ...requirementLabels(
+                release.requires,
+                release.min_fossbilling_version,
+              ),
+            ].join(' · ')}
+          </p>
+          <p class="mt-2 max-w-xl text-xs text-muted-foreground">
+            <a
+              href={
+                isSafeHttpUrl(release.download_url)
+                  ? releaseDownloadHref(release)
+                  : undefined
+              }
+              aria-label={`Download Release ${release.tag}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={[
+                'break-all underline-offset-4',
+                { underline: isSafeHttpUrl(release.download_url) },
+              ]}
+            >
+              Download
+            </a>
+            <ReleaseChecksum sha256={release.sha256} tag={release.tag} />
+            {release.changelog_url && isSafeHttpUrl(release.changelog_url) && (
+              <span class="whitespace-nowrap">
+                <span aria-hidden="true">{' | '}</span>
+                <a
+                  href={release.changelog_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline underline-offset-4"
+                  aria-label={`Changelog for ${release.tag}`}
+                >
+                  Changelog
+                </a>
+              </span>
+            )}
+          </p>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button
             type="button"
@@ -108,9 +102,11 @@ const latest = latestRelease(releases);
             </button>
           )}
         </div>
-      )}
-    </li>
-  ))}
+      </li>
+    ) : (
+      <ExtensionReleaseRow {release} isLatest={release.tag === latest?.tag} />
+    ),
+  )}
 </ul>
 {releases.length === 0 && (
   <p data-release-empty class="p-6 text-sm text-muted-foreground">

@@ -1,8 +1,9 @@
 ---
 import { latestRelease } from '@/lib/releases';
-import { compatibilityLabel } from '@/lib/requirements';
+import { requirementLabels } from '@/lib/requirements';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
-import { EXTENSION_TYPE_LABELS, repositoryURL, isExtensionType } from '@/types';
+import { EXTENSION_TYPE_LABELS, isExtensionType } from '@/types';
+import { repositoryLabel, repositoryURL } from '@/lib/repository';
 import { licenseUrl } from '@/lib/license';
 import { isSafeHttpUrl } from '@/lib/safe-url';
 import GitHubMark from './icons/GitHubMark.astro';
@@ -11,7 +12,7 @@ import {
   Globe,
   Scale,
   Link,
-  CircleCheck,
+  ClipboardList,
   Code,
   TextAlignStart,
   User,
@@ -19,18 +20,19 @@ import {
 interface Props {
   content: StoredExtensionFields;
   developerName?: string;
-  showCompatibility?: boolean;
+  ownerView: boolean;
 }
-const { content, developerName, showCompatibility = true } = Astro.props;
+const { content, developerName, ownerView } = Astro.props;
 const homepageUrl = content.homepage_url ?? content.website;
-const requires =
-  latestRelease(content.releases ?? [])?.requires ?? content.requires;
+const requirements = requirementLabels(
+  latestRelease(content.releases ?? [])?.requires ?? content.requires,
+);
 const sourceUrl = content.source ? repositoryURL(content.source) : undefined;
 const licenseHref = licenseUrl(content.license);
 ---
 
 <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
-  <div class="sm:col-span-2 lg:col-span-1">
+  <div class="sm:col-span-2 lg:col-span-1" hidden={!ownerView}>
     <dt class="flex items-center gap-2 text-xs text-muted-foreground">
       <TextAlignStart class="size-3.5" aria-hidden="true" />
       Description
@@ -53,6 +55,23 @@ const licenseHref = licenseUrl(content.license);
             content.type as keyof typeof EXTENSION_TYPE_LABELS
           ]
         : 'Not Available'}
+    </dd>
+  </div>
+  <div
+    class="sm:col-start-1"
+    data-requirements-detail
+    hidden={!requirements.length}
+  >
+    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
+      <ClipboardList class="size-3.5" aria-hidden="true" />
+      Requirements
+    </dt>
+    <dd class="mt-1">
+      <ul class="space-y-1 wrap-anywhere" data-preview-requirements>
+        {requirements.map((requirement) => (
+          <li>{requirement}</li>
+        ))}
+      </ul>
     </dd>
   </div>
   <div>
@@ -106,9 +125,8 @@ const licenseHref = licenseUrl(content.license);
           <Link class="size-4" />
         </span>
         <span data-preview-source class="min-w-0 break-all">
-          {content.source?.type === 'github'
-            ? content.source.repo
-            : sourceUrl || 'Not Available'}
+          {(content.source && repositoryLabel(content.source)) ||
+            'Not Available'}
         </span>
       </a>
     </dd>
@@ -158,29 +176,6 @@ const licenseHref = licenseUrl(content.license);
       >
         {content.author?.name}
       </a>
-    </dd>
-  </div>
-  <div data-requirements-detail hidden={!showCompatibility || !requires}>
-    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <CircleCheck class="size-3.5" aria-hidden="true" />
-      Compatibility
-    </dt>
-    <dd class="mt-2">
-      <ul
-        class="list-disc space-y-1 pl-4 marker:text-muted-foreground"
-        data-preview-requirements
-      >
-        {requires &&
-          [
-            `FOSSBilling ${compatibilityLabel(requires.fossbilling)}`,
-            ...(requires.php
-              ? [`PHP ${compatibilityLabel(requires.php)}`]
-              : []),
-            ...Object.entries(requires.modules ?? {}).map(
-              ([id, constraint]) => `${id}: ${constraint}`,
-            ),
-          ].map((requirement) => <li>{requirement}</li>)}
-      </ul>
     </dd>
   </div>
 </dl>

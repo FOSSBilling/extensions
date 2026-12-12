@@ -3,6 +3,7 @@ import SPDX_LICENSE_IDS from 'spdx-license-ids/index.json';
 
 // SPDX identifiers offered as form suggestions; manifest licenses are strings.
 export { SPDX_LICENSE_IDS };
+export { repositoryURL } from '@/lib/repository';
 
 export const EXTENSION_TYPES = [
   'module',
@@ -129,15 +130,4 @@ export function getLatestRelease(extension: Extension): Release | undefined {
 
 export function sortReleasesDescending(releases: Release[]): Release[] {
   return releasesDescending(releases);
-}
-
-export function repositoryURL(repository: Repository): string {
-  switch (repository.type) {
-    case 'github':
-      return `https://github.com/${repository.repo}`;
-    case 'gitlab':
-      return `https://gitlab.com/${repository.repo}`;
-    case 'custom':
-      return repository.repo;
-  }
 }

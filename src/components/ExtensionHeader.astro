@@ -1,14 +1,16 @@
 ---
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import Breadcrumb from '@/components/Breadcrumb.astro';
+import ExtensionTypeIcon from '@/components/ExtensionTypeIcon.astro';
 import type { BreadcrumbItem } from '@/lib/breadcrumbs';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
-import type { Developer } from '@/types';
+import { isExtensionType, type Developer } from '@/types';
 import { latestRelease } from '@/lib/releases';
+import { describeConstraint } from '@/lib/requirements';
 import { Download, Package, User } from '@lucide/astro';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
 import { extensionIconUrl } from '@/lib/extension-icon';
-import { releaseDownloadHref } from '@/lib/extension-package';
+import { packageDownloadPath } from '@/lib/package-download';
 import { isSafeHttpUrl } from '@/lib/safe-url';
 interface Props {
   id: string;
@@ -16,7 +18,6 @@ interface Props {
   developer: Pick<Developer, 'identifier' | 'name' | 'approved'>;
   versionLabel?: string;
   parents?: BreadcrumbItem[];
-  showDownload?: boolean;
 }
 const {
   id,
@@ -24,19 +25,37 @@ const {
   developer,
   versionLabel = 'Latest Release',
   parents,
-  showDownload = true,
 } = Astro.props;
+const hasInstall = Astro.slots.has('install');
 const latest = latestRelease(content.releases ?? []);
 const version = latest?.tag ?? content.version;
+const storedType = content.type ?? null;
+const type = hasInstall && isExtensionType(storedType) ? storedType : undefined;
+const fossbilling = (latest?.requires ?? content.requires)?.fossbilling?.trim();
+const requirementHint =
+  hasInstall && fossbilling
+    ? `Requires FOSSBilling ${describeConstraint(fossbilling)}`
+    : undefined;
 const iconUrl = extensionIconUrl(content);
-const downloadUrl = latest
-  ? new URL(releaseDownloadHref(latest), Astro.url).href
-  : content.download_url;
+const downloadUrl = latest?.download_url ?? content.download_url;
+const downloadHref =
+  packageDownloadPath(latest?.artifact_id) ??
+  (isSafeHttpUrl(downloadUrl) ? downloadUrl : undefined);
 ---
 
 <Breadcrumb current={content.name ?? id} {parents} />
-<header class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-  <div class="flex min-w-0 items-start gap-4">
+<header
+  class:list={[
+    'flex flex-col sm:flex-row sm:items-start sm:justify-between',
+    hasInstall ? 'gap-3 sm:gap-6' : 'gap-6',
+  ]}
+>
+  <div
+    class:list={[
+      'min-w-0 items-start gap-x-4',
+      hasInstall ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-y-2' : 'flex',
+    ]}
+  >
     <div class="flex size-16 shrink-0 items-center justify-center rounded-xl border border-border/70">
       <picture>
         <source
@@ -69,14 +88,28 @@ const downloadUrl = latest
           {content.name ?? id}
         </h1>
         <span
-          class="text-lg text-muted-foreground"
-          data-extension-version
-          hidden={!version}
+          class:list={[
+            'text-lg text-muted-foreground',
+            type ? 'inline-flex min-w-0 items-center gap-2' : 'contents',
+          ]}
         >
-          <span class="sr-only">{versionLabel} </span>
-          <span data-extension-version-value>
-            {version && /^\d/.test(version) ? `v${version}` : version}
+          <span class="wrap-anywhere" data-extension-version hidden={!version}>
+            <span class="sr-only">{versionLabel} </span>
+            <span data-extension-version-value>
+              {version && /^\d/.test(version) ? `v${version}` : version}
+            </span>
           </span>
+          {type && (
+            <>
+              {version && (
+                <span
+                  class="h-3 w-px shrink-0 bg-current opacity-40"
+                  aria-hidden="true"
+                />
+              )}
+              <ExtensionTypeIcon {type} />
+            </>
+          )}
         </span>
         <slot name="status" />
       </div>
@@ -97,18 +130,38 @@ const downloadUrl = latest
         <span class="break-all">{id}</span>
       </p>
     </div>
+    {hasInstall && content.description && (
+      <p class="col-span-2 max-w-prose whitespace-pre-line wrap-anywhere text-sm leading-relaxed sm:col-span-1 sm:col-start-2">
+        {content.description}
+      </p>
+    )}
   </div>
-  {showDownload && (
+  <div
+    class:list={[
+      'relative flex shrink-0 items-center gap-x-3',
+      hasInstall && 'self-end sm:self-start',
+    ]}
+  >
     <a
       data-extension-download
-      hidden={!isSafeHttpUrl(downloadUrl)}
-      href={isSafeHttpUrl(downloadUrl) ? downloadUrl : undefined}
-      class="btn shrink-0 self-start"
+      hidden={!downloadHref}
+      href={downloadHref}
+      class="btn before:max-w-[min(20rem,calc(100vw-9rem))] before:wrap-anywhere"
       target="_blank"
       rel="noopener noreferrer"
+      data-tooltip={requirementHint}
+      data-tooltip-wrap={requirementHint ? '' : undefined}
+      data-align={requirementHint ? 'end' : undefined}
+      aria-describedby={requirementHint ? 'download-requirements' : undefined}
     >
       <Download class="size-4" aria-hidden="true" />
       Download
     </a>
-  )}
+    {requirementHint && (
+      <span id="download-requirements" hidden>
+        {requirementHint}
+      </span>
+    )}
+    <slot name="install" />
+  </div>
 </header>

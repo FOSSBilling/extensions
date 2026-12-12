@@ -9,13 +9,12 @@ import { sha256Hex } from '@/lib/hash';
 import ExtensionSectionFields from './ExtensionSectionFields.astro';
 import { latestRelease } from '@/lib/releases';
 import type { DraftSection } from '@/lib/extension-draft';
-import { Pencil, Plus } from '@lucide/astro';
+import { ChevronDown, Pencil, Plus } from '@lucide/astro';
 interface Props {
   content: StoredExtensionFields;
   id: string;
   releases: boolean;
   developerName?: string;
-  showCompatibility?: boolean;
   selectedVersion?: 'pending' | 'published';
   editor?: {
     userId: string;
@@ -28,15 +27,8 @@ interface Props {
     pendingEditUrl?: string;
   };
 }
-const {
-  content,
-  id,
-  releases,
-  selectedVersion,
-  editor,
-  developerName,
-  showCompatibility,
-} = Astro.props;
+const { content, id, releases, selectedVersion, editor, developerName } =
+  Astro.props;
 const { pendingRevisionId, disabledReason, pendingEditUrl } = editor ?? {};
 const editorContent = editor?.canEdit ? editableContent(content) : null;
 const releaseItems = content.releases ?? [];
@@ -65,12 +57,13 @@ const config =
       })
     : '';
 const labels: Record<DraftSection, string> = {
-  listing: 'Overview',
+  listing: editor ? 'Overview' : 'Details',
   readme: 'README',
 };
+const Panel = editor ? 'section' : 'details';
 ---
 
-<div data-extension-workspace class="space-y-6">
+<div data-extension-workspace class={editor ? 'space-y-6' : 'space-y-4'}>
   {editorContent && (
     <>
       <script type="application/json" data-draft-config set:html={config} />
@@ -127,7 +120,13 @@ const labels: Record<DraftSection, string> = {
       class="rounded-xl border bg-card"
       aria-labelledby="extension-releases-title"
     >
-      <header class="flex flex-wrap items-center justify-between gap-4 border-b p-5 sm:p-6">
+      <header
+        class={
+          editor
+            ? 'flex flex-wrap items-center justify-between gap-4 border-b p-5 sm:p-6'
+            : 'sr-only'
+        }
+      >
         <div>
           <h2 class="font-semibold text-lg" id="extension-releases-title">
             Releases
@@ -268,16 +267,40 @@ const labels: Record<DraftSection, string> = {
       )}
     </section>
   ) : (
-    <div class="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div
+      class:list={[
+        'grid min-w-0 items-start lg:grid-cols-[minmax(0,1fr)_22rem]',
+        editor ? 'gap-6' : 'gap-4 lg:gap-6',
+      ]}
+    >
       {(['listing', 'readme'] as const).map((section) => (
-        <section
+        <Panel
           class:list={[
-            'min-w-0 rounded-xl border bg-card',
-            section === 'listing' ? 'lg:order-2' : 'scroll-mt-24 lg:order-1',
+            'min-w-0 scroll-mt-24 rounded-xl border bg-card',
+            !editor && 'group',
+            section === 'listing' ? 'lg:order-2' : 'lg:order-1',
           ]}
           id={`extension-${section}`}
+          open={editor ? undefined : true}
+          data-extension-panel={editor ? undefined : ''}
         >
-          <header class="flex items-center justify-between gap-3 border-b p-5 sm:px-6">
+          {!editor && (
+            <summary class="block cursor-pointer rounded-xl px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 group-open:rounded-b-none group-open:border-b sm:px-5 lg:hidden">
+              <h2 class="flex items-center justify-between gap-3 font-semibold">
+                {labels[section]}
+                <ChevronDown
+                  class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </h2>
+            </summary>
+          )}
+          <header
+            class:list={[
+              'items-center justify-between gap-3 border-b',
+              editor ? 'flex p-5 sm:px-6' : 'hidden px-4 py-3 sm:px-5 lg:flex',
+            ]}
+          >
             <h2 class="font-semibold">
               {labels[section]}{' '}
               {editor && (
@@ -357,16 +380,22 @@ const labels: Record<DraftSection, string> = {
               </div>
             </form>
           )}
-          <div class="p-5 sm:p-6" data-section-preview={section}>
+          <div
+            class={editor ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}
+            data-section-preview={section}
+          >
             {section === 'listing' ? (
               <ExtensionOverviewDetails
                 developerName={developerName}
                 content={content}
-                showCompatibility={showCompatibility}
+                ownerView={Boolean(editor)}
               />
             ) : (
               <div
-                class="markdown-body break-words"
+                class:list={[
+                  'markdown-body break-words',
+                  !editor && 'public-readme',
+                ]}
                 data-preview-readme
                 set:html={renderMarkdown(
                   content.readme || 'No README is available for this version.',
@@ -374,13 +403,49 @@ const labels: Record<DraftSection, string> = {
               />
             )}
           </div>
-        </section>
+        </Panel>
       ))}
     </div>
   )}
 </div>
 
+<style>
+  @media (width >= 64rem) {
+    .public-readme {
+      font-size: 0.9375rem;
+    }
+  }
+</style>
+
 <script>
   import { initExtensionWorkspace } from '@/scripts/extension-workspace';
+
+  const panels = document.querySelectorAll<HTMLDetailsElement>(
+    'details[data-extension-panel]',
+  );
+  if (panels.length) {
+    const stacked = matchMedia('(width < 64rem)');
+    const linkedPanel = () =>
+      (
+        document.querySelector(':target') ??
+        document.getElementById(location.hash.slice(1))
+      )?.closest<HTMLDetailsElement>('details[data-extension-panel]');
+    const setDefaults = () => {
+      const linked = linkedPanel();
+      for (const panel of panels) {
+        panel.open =
+          !stacked.matches ||
+          panel.id === 'extension-readme' ||
+          panel === linked;
+      }
+    };
+    setDefaults();
+    stacked.addEventListener('change', setDefaults);
+    window.addEventListener('hashchange', () => {
+      const panel = linkedPanel();
+      if (panel) panel.open = true;
+    });
+  }
+
   initExtensionWorkspace();
 </script>

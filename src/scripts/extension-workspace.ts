@@ -15,7 +15,7 @@ import {
   type DraftSection,
 } from '@/lib/extension-draft';
 import { artifactRelease, releaseDownloadHref } from '@/lib/extension-package';
-import { compatibilityLabel } from '@/lib/requirements';
+import { requirementLabels } from '@/lib/requirements';
 import {
   defaultLatestForVersion,
   latestRelease,
@@ -23,7 +23,8 @@ import {
   selectLatestRelease,
 } from '@/lib/releases';
 import type { ExtensionUpdate } from '@/lib/api/client';
-import { EXTENSION_TYPE_LABELS, repositoryURL } from '@/types';
+import { EXTENSION_TYPE_LABELS } from '@/types';
+import { repositoryLabel, repositoryURL } from '@/lib/repository';
 import { licenseUrl } from '@/lib/license';
 import { isSafeHttpUrl } from '@/lib/safe-url';
 import { renderMarkdown } from '@/lib/markdown';
@@ -215,7 +216,9 @@ export function initExtensionWorkspace() {
       else avif?.removeAttribute('srcset');
     }
 
-    const requires = latest?.requires ?? current.requires;
+    const requirements = requirementLabels(
+      latest?.requires ?? current.requires,
+    );
     const version = latest?.tag ?? current.version;
     const headerVersion = document.querySelector<HTMLElement>(
       '[data-extension-version]',
@@ -251,7 +254,10 @@ export function initExtensionWorkspace() {
     }
     const sourceUrl = repositoryURL(current.source);
     const github = current.source.type === 'github';
-    text('[data-preview-source]', github ? current.source.repo : sourceUrl);
+    text(
+      '[data-preview-source]',
+      repositoryLabel(current.source) || 'Not Available',
+    );
     const sourceLink = find<HTMLAnchorElement>('[data-preview-source-link]');
     if (sourceLink) {
       if (isSafeHttpUrl(sourceUrl)) sourceLink.href = sourceUrl;
@@ -286,13 +292,7 @@ export function initExtensionWorkspace() {
     );
     if (requirementsList) {
       requirementsList.replaceChildren(
-        ...[
-          `FOSSBilling ${compatibilityLabel(requires.fossbilling)}`,
-          ...(requires.php ? [`PHP ${compatibilityLabel(requires.php)}`] : []),
-          ...Object.entries(requires.modules ?? {}).map(
-            ([id, constraint]) => `${id}: ${constraint}`,
-          ),
-        ].map((requirement) => {
+        ...requirements.map((requirement) => {
           const item = document.createElement('li');
           item.textContent = requirement;
           return item;
@@ -300,7 +300,7 @@ export function initExtensionWorkspace() {
       );
     }
     const requirementsDetail = find<HTMLElement>('[data-requirements-detail]');
-    if (requirementsDetail) requirementsDetail.hidden = false;
+    if (requirementsDetail) requirementsDetail.hidden = !requirements.length;
     text('[data-release-count]', String(current.releases.length));
     const readme = find<HTMLElement>('[data-preview-readme]');
     if (readme) readme.innerHTML = renderMarkdown(current.readme);
@@ -501,7 +501,10 @@ export function initExtensionWorkspace() {
       title.textContent = `${release.tag}${release.tag === latest?.tag ? ' · Latest Release' : ''}`;
       const detail = document.createElement('p');
       detail.className = 'mt-1 text-xs text-muted-foreground';
-      detail.textContent = `${release.date} · FOSSBilling ${compatibilityLabel(release.requires.fossbilling)}${release.requires.php ? ` · PHP ${compatibilityLabel(release.requires.php)}` : ''}`;
+      detail.textContent = [
+        release.date,
+        ...requirementLabels(release.requires),
+      ].join(' · ');
       const links = document.createElement('p');
       links.className = 'mt-2 max-w-xl text-xs text-muted-foreground';
       const download = document.createElement('a');
