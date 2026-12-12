@@ -85,7 +85,7 @@ const adminPath = adminPaths[extension.type];
     };
 
     trigger.addEventListener('click', () => {
-      pinned = !isExpanded();
+      pinned = !pinned;
       setExpanded(pinned);
     });
     trigger.addEventListener('focus', () => {
