@@ -424,7 +424,8 @@ const Panel = editor ? 'section' : 'details';
     'details[data-extension-panel]',
   );
   if (panels.length) {
-    const stacked = matchMedia('(width < 64rem)');
+    const phone = matchMedia('(width < 40rem)');
+    const desktop = matchMedia('(width >= 64rem)');
     const linkedPanel = () =>
       (
         document.querySelector(':target') ??
@@ -434,13 +435,12 @@ const Panel = editor ? 'section' : 'details';
       const linked = linkedPanel();
       for (const panel of panels) {
         panel.open =
-          !stacked.matches ||
-          panel.id === 'extension-readme' ||
-          panel === linked;
+          !phone.matches || panel.id === 'extension-readme' || panel === linked;
       }
     };
     setDefaults();
-    stacked.addEventListener('change', setDefaults);
+    phone.addEventListener('change', setDefaults);
+    desktop.addEventListener('change', setDefaults);
     window.addEventListener('hashchange', () => {
       const panel = linkedPanel();
       if (panel) panel.open = true;

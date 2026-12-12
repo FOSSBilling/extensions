@@ -54,14 +54,14 @@ const downloadHref =
     class:list={[
       'min-w-0',
       hasInstall
-        ? 'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-4'
+        ? 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:flex-1'
         : 'flex items-start gap-x-4',
     ]}
   >
     <div
       class:list={[
-        'flex size-16 shrink-0 items-center justify-center rounded-xl border border-border/70',
-        hasInstall && 'max-sm:size-12',
+        'flex shrink-0 items-center justify-center rounded-xl border border-border/70',
+        hasInstall ? 'size-12' : 'size-16',
       ]}
     >
       <picture>
@@ -78,42 +78,48 @@ const downloadHref =
           width="48"
           height="48"
           alt=""
-          class:list={['size-12 object-contain', hasInstall && 'max-sm:size-9']}
+          class:list={['object-contain', hasInstall ? 'size-9' : 'size-12']}
           decoding="async"
         />
       </picture>
       <span data-extension-icon-fallback hidden={Boolean(iconUrl)}>
         <Package
           class:list={[
-            'size-7 text-muted-foreground',
-            hasInstall && 'max-sm:size-6',
+            'text-muted-foreground',
+            hasInstall ? 'size-6' : 'size-7',
           ]}
           aria-hidden="true"
         />
       </span>
     </div>
-    <div class:list={['min-w-0 space-y-2', hasInstall && 'max-sm:contents']}>
-      <div
+    <div
+      class={
+        hasInstall
+          ? 'contents'
+          : 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'
+      }
+    >
+      <h1
+        data-extension-name
         class:list={[
-          'flex flex-wrap items-center gap-3',
-          hasInstall && 'max-sm:contents',
+          'min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl',
+          hasInstall && 'text-balance',
         ]}
       >
-        <h1
-          data-extension-name
-          class:list={[
-            'min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl',
-            hasInstall &&
-              'max-sm:basis-[calc(100%-3.75rem)] max-sm:text-balance',
-          ]}
-        >
-          {content.name ?? id}
-        </h1>
+        {content.name ?? id}
+      </h1>
+      <div
+        class={
+          hasInstall
+            ? 'col-span-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'
+            : 'contents'
+        }
+      >
         <span
           class:list={[
-            'text-lg text-muted-foreground',
+            'text-muted-foreground',
+            hasInstall ? 'text-base' : 'text-lg',
             type ? 'inline-flex min-w-0 items-center gap-2' : 'contents',
-            hasInstall && 'max-sm:text-base',
           ]}
         >
           <span class="wrap-anywhere" data-extension-version hidden={!version}>
@@ -135,30 +141,40 @@ const downloadHref =
           )}
         </span>
         <slot name="status" />
-      </div>
-      <p class="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <a
-          href={`/developer/${developer.identifier}`}
-          class="inline-flex min-w-0 items-center gap-1.5 underline-offset-4 wrap-anywhere hover:underline"
-          data-astro-prefetch="false"
+        <p
+          class:list={[
+            'flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground',
+            !hasInstall && 'basis-full',
+          ]}
         >
-          <User class="size-3.5 shrink-0" aria-hidden="true" />
-          {developer.name}
-          <ProfileTrustBadge
-            approved={developer.approved ?? false}
-            publicView
-          />
-        </a>
-        <span class:list={[hasInstall && 'max-sm:hidden']} aria-hidden="true">
-          /
-        </span>
-        <span class:list={['break-all', hasInstall && 'max-sm:hidden']}>
-          {id}
-        </span>
-      </p>
+          {hasInstall && (version || type) && (
+            <span class="text-muted-foreground/70" aria-hidden="true">
+              ·
+            </span>
+          )}
+          <a
+            href={`/developer/${developer.identifier}`}
+            class="inline-flex min-w-0 items-center gap-1.5 underline-offset-4 wrap-anywhere hover:underline"
+            data-astro-prefetch="false"
+          >
+            <User class="size-3.5 shrink-0" aria-hidden="true" />
+            {developer.name}
+            <ProfileTrustBadge
+              approved={developer.approved ?? false}
+              publicView
+            />
+          </a>
+          {!hasInstall && (
+            <>
+              <span aria-hidden="true">/</span>
+              <span class="break-all">{id}</span>
+            </>
+          )}
+        </p>
+      </div>
     </div>
     {hasInstall && content.description && (
-      <p class="max-w-prose basis-full whitespace-pre-line wrap-anywhere text-sm leading-relaxed sm:col-start-2">
+      <p class="col-span-2 max-w-prose whitespace-pre-line wrap-anywhere text-sm leading-relaxed">
         {content.description}
       </p>
     )}

@@ -57,6 +57,7 @@ const latest = latestRelease(releases);
             >
               Download
             </a>
+            {release.sha256 && <span aria-hidden="true">{' · '}</span>}
             <ReleaseChecksum sha256={release.sha256} tag={release.tag} />
             {release.changelog_url && isSafeHttpUrl(release.changelog_url) && (
               <span class="whitespace-nowrap">

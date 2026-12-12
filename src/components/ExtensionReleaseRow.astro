@@ -57,18 +57,31 @@ try {
   </div>
   {(changelogHref || release.sha256 || hasDownload) && (
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground sm:shrink-0">
-      {changelogHref && (
-        <a
-          href={changelogHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground"
-          aria-label={`Changelog for ${release.tag}`}
-        >
-          Changelog
-        </a>
+      {(changelogHref || release.sha256) && (
+        <div class="flex items-center gap-2">
+          {changelogHref && (
+            <a
+              href={changelogHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground"
+              aria-label={`Changelog for ${release.tag}`}
+            >
+              Changelog
+            </a>
+          )}
+          {changelogHref && release.sha256 && (
+            <span class="text-muted-foreground/70" aria-hidden="true">
+              ·
+            </span>
+          )}
+          <ReleaseChecksum
+            sha256={release.sha256}
+            tag={release.tag}
+            class="min-h-8"
+          />
+        </div>
       )}
-      <ReleaseChecksum sha256={release.sha256} tag={release.tag} showLabel />
       {hasDownload && (
         <a
           href={downloadHref}

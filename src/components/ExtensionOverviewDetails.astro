@@ -24,6 +24,8 @@ interface Props {
 }
 const { content, developerName, ownerView } = Astro.props;
 const homepageUrl = content.homepage_url ?? content.website;
+const homepageHref = isSafeHttpUrl(homepageUrl) ? homepageUrl : undefined;
+const homepageTooltip = ownerView ? undefined : homepageHref;
 const requirements = requirementLabels(
   latestRelease(content.releases ?? [])?.requires ?? content.requires,
 );
@@ -32,31 +34,35 @@ const licenseHref = licenseUrl(content.license);
 ---
 
 <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
-  <div class="sm:col-span-2 lg:col-span-1" hidden={!ownerView}>
-    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <TextAlignStart class="size-3.5" aria-hidden="true" />
-      Description
-    </dt>
-    <dd
-      class="mt-1 whitespace-pre-wrap leading-relaxed"
-      data-preview-description
-    >
-      {content.description}
-    </dd>
-  </div>
-  <div>
-    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Package class="size-3.5" aria-hidden="true" />
-      Type
-    </dt>
-    <dd class="mt-1" data-preview-type>
-      {isExtensionType(content.type ?? null)
-        ? EXTENSION_TYPE_LABELS[
-            content.type as keyof typeof EXTENSION_TYPE_LABELS
-          ]
-        : 'Not Available'}
-    </dd>
-  </div>
+  {ownerView && (
+    <>
+      <div class="sm:col-span-2 lg:col-span-1">
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground">
+          <TextAlignStart class="size-3.5" aria-hidden="true" />
+          Description
+        </dt>
+        <dd
+          class="mt-1 whitespace-pre-wrap leading-relaxed"
+          data-preview-description
+        >
+          {content.description}
+        </dd>
+      </div>
+      <div>
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground">
+          <Package class="size-3.5" aria-hidden="true" />
+          Type
+        </dt>
+        <dd class="mt-1" data-preview-type>
+          {isExtensionType(content.type ?? null)
+            ? EXTENSION_TYPE_LABELS[
+                content.type as keyof typeof EXTENSION_TYPE_LABELS
+              ]
+            : 'Not Available'}
+        </dd>
+      </div>
+    </>
+  )}
   <div
     class="sm:col-start-1"
     data-requirements-detail
@@ -74,23 +80,34 @@ const licenseHref = licenseUrl(content.license);
       </ul>
     </dd>
   </div>
-  <div>
+  <div class="min-w-0">
     <dt class="flex items-center gap-2 text-xs text-muted-foreground">
       <Globe class="size-3.5" aria-hidden="true" />
       Homepage
     </dt>
-    <dd class="mt-1 break-all">
+    <dd class="mt-1">
       <a
         data-preview-website
-        href={isSafeHttpUrl(homepageUrl) ? homepageUrl : undefined}
+        href={homepageHref}
         target="_blank"
         rel="noopener noreferrer"
+        data-tooltip={homepageTooltip}
+        data-tooltip-wrap={homepageTooltip ? '' : undefined}
+        data-align={homepageTooltip ? 'end' : undefined}
+        data-side={homepageTooltip ? 'bottom' : undefined}
         class:list={[
           'underline-offset-4',
-          { underline: isSafeHttpUrl(homepageUrl) },
+          { underline: Boolean(homepageHref) },
+          homepageTooltip
+            ? 'inline-block max-w-full before:max-w-[min(20rem,calc(100vw-4rem))] before:wrap-anywhere'
+            : 'break-all',
         ]}
       >
-        {homepageUrl || 'Not Available'}
+        {homepageTooltip ? (
+          <span class="homepage-url block truncate">{homepageUrl}</span>
+        ) : (
+          homepageUrl || 'Not Available'
+        )}
       </a>
     </dd>
   </div>
@@ -179,3 +196,9 @@ const licenseHref = licenseUrl(content.license);
     </dd>
   </div>
 </dl>
+
+<style>
+  .homepage-url {
+    text-overflow: '\2009…';
+  }
+</style>

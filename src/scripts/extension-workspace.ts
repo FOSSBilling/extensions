@@ -524,8 +524,10 @@ export function initExtensionWorkspace() {
         const checksum = document.createElement('button');
         checksum.type = 'button';
         checksum.dataset.releaseChecksum = release.sha256;
+        checksum.dataset.size = 'xs';
+        checksum.dataset.variant = 'ghost';
         checksum.className =
-          'inline-flex cursor-pointer items-center gap-1 align-middle font-mono text-muted-foreground/80 hover:text-foreground focus-visible:text-foreground';
+          'btn cursor-pointer px-1 align-middle font-mono font-normal text-muted-foreground';
         const hash = document.createElement('span');
         hash.dataset.checksumLabel = '';
         hash.textContent = release.sha256.slice(-8);
