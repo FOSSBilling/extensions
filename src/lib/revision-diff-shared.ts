@@ -11,6 +11,7 @@
 // returned raw; renderers still validate the scheme before linking.
 
 import { packageDownloadPath } from './package-download';
+import { repositoryURL } from './repository';
 
 interface DiffSource {
   type?: string;
@@ -145,9 +146,6 @@ function sourceCompareKey(source?: DiffSource | null): string | null {
     : JSON.stringify([source.repo]);
 }
 
-// Same mapping as repositoryURL (@/types), reimplemented here so the
-// browser client doesn't pull semver into its bundle. Keeps GitLab/custom
-// sources linking correctly.
 function sourceHref(source?: DiffSource | null): string | null {
   if (
     !source ||
@@ -159,14 +157,7 @@ function sourceHref(source?: DiffSource | null): string | null {
   ) {
     return null;
   }
-  switch (source.type) {
-    case 'github':
-      return `https://github.com/${source.repo}`;
-    case 'gitlab':
-      return `https://gitlab.com/${source.repo}`;
-    case 'custom':
-      return source.repo;
-  }
+  return repositoryURL({ type: source.type, repo: source.repo });
 }
 
 export function fieldDisplay(

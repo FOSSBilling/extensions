@@ -57,9 +57,8 @@ const adminPath = adminPaths[extension.type];
     transition-delay: 0s;
   }
 
-  [data-dismissed] > [data-popover] {
-    visibility: hidden;
-    opacity: 0;
+  button[aria-expanded='false'] + [data-popover] {
+    display: none;
   }
 </style>
 
@@ -68,38 +67,54 @@ const adminPath = adminPaths[extension.type];
   const card = trigger?.parentElement;
 
   if (trigger && card) {
+    const canHover = matchMedia('(hover: hover)');
+    let pinned = false;
+    let hovered = false;
     const isExpanded = () => trigger.getAttribute('aria-expanded') === 'true';
-    const setExpanded = (expanded: boolean) => {
+    const setExpanded = (expanded: boolean) =>
       trigger.setAttribute('aria-expanded', String(expanded));
-      card.toggleAttribute('data-dismissed', !expanded);
+    const dismiss = () => {
+      pinned = false;
+      setExpanded(false);
     };
     const showLinkedInstructions = () => {
-      if (location.hash === '#install-title') setExpanded(true);
+      if (location.hash === '#install-title') {
+        pinned = true;
+        setExpanded(true);
+      }
     };
 
-    trigger.addEventListener('click', () => setExpanded(!isExpanded()));
-    trigger.addEventListener('focus', () =>
-      card.removeAttribute('data-dismissed'),
-    );
-    card.addEventListener('pointerenter', () =>
-      card.removeAttribute('data-dismissed'),
-    );
+    trigger.addEventListener('click', () => {
+      pinned = !isExpanded();
+      setExpanded(pinned);
+    });
+    trigger.addEventListener('focus', () => {
+      if (trigger.matches(':focus-visible')) setExpanded(true);
+    });
+    trigger.addEventListener('blur', () => {
+      if (!pinned && !hovered) setExpanded(false);
+    });
+    card.addEventListener('pointerenter', (event) => {
+      if (!canHover.matches || event.pointerType !== 'mouse') return;
+      hovered = true;
+      setExpanded(true);
+    });
+    card.addEventListener('pointerleave', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      hovered = false;
+      if (!pinned && !trigger.matches(':focus-visible')) setExpanded(false);
+    });
     document.addEventListener('click', (event) => {
       if (
         event.target instanceof Node &&
         !card.contains(event.target) &&
         isExpanded()
       ) {
-        setExpanded(false);
+        dismiss();
       }
     });
     document.addEventListener('keydown', (event) => {
-      if (
-        event.key === 'Escape' &&
-        (isExpanded() || card.matches(':hover, :focus-within'))
-      ) {
-        setExpanded(false);
-      }
+      if (event.key === 'Escape' && isExpanded()) dismiss();
     });
     window.addEventListener('hashchange', showLinkedInstructions);
     showLinkedInstructions();

@@ -26,8 +26,10 @@ const { content, developerName, ownerView } = Astro.props;
 const homepageUrl = content.homepage_url ?? content.website;
 const homepageHref = isSafeHttpUrl(homepageUrl) ? homepageUrl : undefined;
 const homepageTooltip = ownerView ? undefined : homepageHref;
+const release = latestRelease(content.releases ?? []);
 const requirements = requirementLabels(
-  latestRelease(content.releases ?? [])?.requires ?? content.requires,
+  release?.requires ?? content.requires,
+  release?.min_fossbilling_version,
 );
 const sourceUrl = content.source ? repositoryURL(content.source) : undefined;
 const licenseHref = licenseUrl(content.license);
