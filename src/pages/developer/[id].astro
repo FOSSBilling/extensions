@@ -15,7 +15,7 @@ import { getSessionUser } from '@/lib/session';
 import { requireUser } from '@/lib/auth-guard';
 import { formString } from '@/lib/form';
 import { isSafeHttpUrl } from '@/lib/safe-url';
-import { CircleAlert } from '@lucide/astro';
+import { ArrowUpRight, CircleAlert } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
 
@@ -45,6 +45,9 @@ if (!developer) {
   return Astro.rewrite('/404');
 }
 
+const website = developer.URL;
+const hostname =
+  website && isSafeHttpUrl(website) ? new URL(website).hostname : undefined;
 const currentUser = await getSessionUser(Astro.cookies, env.sessionSecret);
 
 let claimError: string | null = null;
@@ -86,21 +89,24 @@ try {
 <Base
   title={`${developer.name} — FOSSBilling Extensions`}
   description={`Browse extensions and components for FOSSBilling by ${developer.name}.`}
+  mainClass="pt-4 pb-6 sm:pt-6 sm:pb-10"
 >
   <Breadcrumb
     current={developer.name}
     parents={[{ label: 'Developer' }]}
     class="mb-4"
   />
-  <div class="flex items-center gap-4 mb-8">
+  <header class="mb-5 flex items-center gap-4 sm:mb-6">
     <DeveloperAvatar
       avatarUrl={developer.avatar_url}
       type={developer.type}
       size="lg"
     />
-    <div class="flex-1">
-      <div class="flex items-center gap-2 flex-wrap">
-        <h1 class="text-2xl font-semibold tracking-tight">{developer.name}</h1>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">
+          {developer.name}
+        </h1>
         <ProfileTrustBadge approved={developer.approved} publicView />
         {developer.unclaimed && (
           <span class="badge" data-variant="secondary">
@@ -108,24 +114,28 @@ try {
           </span>
         )}
       </div>
-      {developer.URL && isSafeHttpUrl(developer.URL) ? (
+      {hostname ? (
         <a
-          href={developer.URL}
+          href={website}
           target="_blank"
           rel="noopener noreferrer"
-          class="btn mt-2"
-          data-size="sm"
-          data-variant="outline"
+          class="mt-1 inline-flex max-w-full items-baseline gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          {developer.URL}
+          <span class="min-w-0 wrap-anywhere">{hostname}</span>
+          <ArrowUpRight
+            class="size-3.5 shrink-0 self-center"
+            aria-hidden="true"
+          />
         </a>
       ) : (
-        developer.URL && (
-          <p class="text-sm text-muted-foreground mt-2">{developer.URL}</p>
+        website && (
+          <p class="mt-1 text-sm text-muted-foreground wrap-anywhere">
+            {website}
+          </p>
         )
       )}
     </div>
-  </div>
+  </header>
 
   {developer.unclaimed && (
     <div class="card mb-8">
@@ -190,7 +200,7 @@ try {
     </div>
   )}
 
-  <h2 class="font-semibold mb-4">Extensions by {developer.name}</h2>
+  <h2 class="mb-3 font-semibold">Extensions</h2>
   {extensionsError ? (
     <div class="card" role="alert">
       <p class="text-muted-foreground">{extensionsError}</p>

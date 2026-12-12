@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseRepositoryUrl, repositoryFromFields } from '@/lib/repository';
+import {
+  parseRepositoryUrl,
+  repositoryFromFields,
+  repositoryLabel,
+  repositoryURL,
+} from '@/lib/repository';
 
 describe('Source URL detection', () => {
   it.each([
@@ -75,4 +80,14 @@ describe('Source URL detection', () => {
     expect(repositoryFromFields({ source_url: '' })).toBeNull();
     expect(repositoryFromFields({})).toBeNull();
   });
+});
+
+it.each([
+  'owner/project',
+  'github.com/owner/project',
+  'https://github.com/owner/project',
+])('uses the repository path as the GitHub label for %s', (repo) => {
+  const source = { type: 'github', repo } as const;
+  expect(repositoryLabel(source)).toBe('owner/project');
+  expect(repositoryURL(source)).toBe('https://github.com/owner/project');
 });

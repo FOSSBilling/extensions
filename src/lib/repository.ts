@@ -50,6 +50,31 @@ export function parseRepositoryUrl(value: string): Repository | null {
   return custom();
 }
 
+function githubRepositoryPath(repo: string): string {
+  const path = repo
+    .trim()
+    .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '');
+  const parsed = parseRepositoryUrl(`https://github.com/${path}`);
+  return parsed?.type === 'github' ? parsed.repo : path;
+}
+
+export function repositoryURL(repository: Repository): string {
+  switch (repository.type) {
+    case 'github':
+      return `https://github.com/${githubRepositoryPath(repository.repo)}`;
+    case 'gitlab':
+      return `https://gitlab.com/${repository.repo}`;
+    case 'custom':
+      return repository.repo;
+  }
+}
+
+export function repositoryLabel(repository: Repository): string {
+  return repository.type === 'github'
+    ? githubRepositoryPath(repository.repo)
+    : repositoryURL(repository);
+}
+
 export function repositoryInputUrl(fields: Record<string, unknown>): string {
   return typeof fields.source_url === 'string' ? fields.source_url : '';
 }

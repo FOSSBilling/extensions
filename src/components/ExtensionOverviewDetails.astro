@@ -1,8 +1,9 @@
 ---
 import { latestRelease } from '@/lib/releases';
-import { compatibilityLabel } from '@/lib/requirements';
+import { requirementLabels } from '@/lib/requirements';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
-import { EXTENSION_TYPE_LABELS, repositoryURL, isExtensionType } from '@/types';
+import { EXTENSION_TYPE_LABELS, isExtensionType } from '@/types';
+import { repositoryLabel, repositoryURL } from '@/lib/repository';
 import { licenseUrl } from '@/lib/license';
 import { isSafeHttpUrl } from '@/lib/safe-url';
 import GitHubMark from './icons/GitHubMark.astro';
@@ -11,7 +12,7 @@ import {
   Globe,
   Scale,
   Link,
-  CircleCheck,
+  ClipboardList,
   Code,
   TextAlignStart,
   User,
@@ -19,59 +20,96 @@ import {
 interface Props {
   content: StoredExtensionFields;
   developerName?: string;
-  showCompatibility?: boolean;
+  ownerView: boolean;
 }
-const { content, developerName, showCompatibility = true } = Astro.props;
+const { content, developerName, ownerView } = Astro.props;
 const homepageUrl = content.homepage_url ?? content.website;
-const requires =
-  latestRelease(content.releases ?? [])?.requires ?? content.requires;
+const homepageHref = isSafeHttpUrl(homepageUrl) ? homepageUrl : undefined;
+const homepageTooltip = ownerView ? undefined : homepageHref;
+const release = latestRelease(content.releases ?? []);
+const requirements = requirementLabels(
+  release?.requires ?? content.requires,
+  release?.min_fossbilling_version,
+);
 const sourceUrl = content.source ? repositoryURL(content.source) : undefined;
 const licenseHref = licenseUrl(content.license);
 ---
 
 <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-1">
-  <div class="sm:col-span-2 lg:col-span-1">
+  {ownerView && (
+    <>
+      <div class="sm:col-span-2 lg:col-span-1">
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground">
+          <TextAlignStart class="size-3.5" aria-hidden="true" />
+          Description
+        </dt>
+        <dd
+          class="mt-1 whitespace-pre-wrap leading-relaxed"
+          data-preview-description
+        >
+          {content.description}
+        </dd>
+      </div>
+      <div>
+        <dt class="flex items-center gap-2 text-xs text-muted-foreground">
+          <Package class="size-3.5" aria-hidden="true" />
+          Type
+        </dt>
+        <dd class="mt-1" data-preview-type>
+          {isExtensionType(content.type ?? null)
+            ? EXTENSION_TYPE_LABELS[
+                content.type as keyof typeof EXTENSION_TYPE_LABELS
+              ]
+            : 'Not Available'}
+        </dd>
+      </div>
+    </>
+  )}
+  <div
+    class="sm:col-start-1"
+    data-requirements-detail
+    hidden={!requirements.length}
+  >
     <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <TextAlignStart class="size-3.5" aria-hidden="true" />
-      Description
+      <ClipboardList class="size-3.5" aria-hidden="true" />
+      Requirements
     </dt>
-    <dd
-      class="mt-1 whitespace-pre-wrap leading-relaxed"
-      data-preview-description
-    >
-      {content.description}
+    <dd class="mt-1">
+      <ul class="space-y-1 wrap-anywhere" data-preview-requirements>
+        {requirements.map((requirement) => (
+          <li>{requirement}</li>
+        ))}
+      </ul>
     </dd>
   </div>
-  <div>
-    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <Package class="size-3.5" aria-hidden="true" />
-      Type
-    </dt>
-    <dd class="mt-1" data-preview-type>
-      {isExtensionType(content.type ?? null)
-        ? EXTENSION_TYPE_LABELS[
-            content.type as keyof typeof EXTENSION_TYPE_LABELS
-          ]
-        : 'Not Available'}
-    </dd>
-  </div>
-  <div>
+  <div class="min-w-0">
     <dt class="flex items-center gap-2 text-xs text-muted-foreground">
       <Globe class="size-3.5" aria-hidden="true" />
       Homepage
     </dt>
-    <dd class="mt-1 break-all">
+    <dd class="mt-1">
       <a
         data-preview-website
-        href={isSafeHttpUrl(homepageUrl) ? homepageUrl : undefined}
+        href={homepageHref}
         target="_blank"
         rel="noopener noreferrer"
+        data-tooltip={homepageTooltip}
+        data-tooltip-wrap={homepageTooltip ? '' : undefined}
+        data-align={homepageTooltip ? 'end' : undefined}
+        data-side={homepageTooltip ? 'bottom' : undefined}
         class:list={[
           'underline-offset-4',
-          { underline: isSafeHttpUrl(homepageUrl) },
+          { underline: Boolean(homepageHref) },
+          homepageTooltip
+            ? 'inline-block max-w-full before:max-w-[min(20rem,calc(100vw-4rem))] before:wrap-anywhere'
+            : 'break-all',
         ]}
       >
-        {homepageUrl || 'Not Available'}
+        {homepageTooltip ? (
+          <span class="homepage-url block truncate">{homepageUrl}</span>
+        ) : (
+          homepageUrl || 'Not Available'
+        )}
       </a>
     </dd>
   </div>
@@ -106,9 +144,8 @@ const licenseHref = licenseUrl(content.license);
           <Link class="size-4" />
         </span>
         <span data-preview-source class="min-w-0 break-all">
-          {content.source?.type === 'github'
-            ? content.source.repo
-            : sourceUrl || 'Not Available'}
+          {(content.source && repositoryLabel(content.source)) ||
+            'Not Available'}
         </span>
       </a>
     </dd>
@@ -160,27 +197,10 @@ const licenseHref = licenseUrl(content.license);
       </a>
     </dd>
   </div>
-  <div data-requirements-detail hidden={!showCompatibility || !requires}>
-    <dt class="flex items-center gap-2 text-xs text-muted-foreground">
-      <CircleCheck class="size-3.5" aria-hidden="true" />
-      Compatibility
-    </dt>
-    <dd class="mt-2">
-      <ul
-        class="list-disc space-y-1 pl-4 marker:text-muted-foreground"
-        data-preview-requirements
-      >
-        {requires &&
-          [
-            `FOSSBilling ${compatibilityLabel(requires.fossbilling)}`,
-            ...(requires.php
-              ? [`PHP ${compatibilityLabel(requires.php)}`]
-              : []),
-            ...Object.entries(requires.modules ?? {}).map(
-              ([id, constraint]) => `${id}: ${constraint}`,
-            ),
-          ].map((requirement) => <li>{requirement}</li>)}
-      </ul>
-    </dd>
-  </div>
 </dl>
+
+<style>
+  .homepage-url {
+    text-overflow: '\2009…';
+  }
+</style>
