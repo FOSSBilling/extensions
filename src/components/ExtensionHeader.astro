@@ -52,11 +52,18 @@ const downloadHref =
 >
   <div
     class:list={[
-      'min-w-0 items-start gap-x-4',
-      hasInstall ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-y-2' : 'flex',
+      'min-w-0',
+      hasInstall
+        ? 'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-4'
+        : 'flex items-start gap-x-4',
     ]}
   >
-    <div class="flex size-16 shrink-0 items-center justify-center rounded-xl border border-border/70">
+    <div
+      class:list={[
+        'flex size-16 shrink-0 items-center justify-center rounded-xl border border-border/70',
+        hasInstall && 'max-sm:size-12',
+      ]}
+    >
       <picture>
         <source
           data-extension-icon-avif
@@ -71,19 +78,34 @@ const downloadHref =
           width="48"
           height="48"
           alt=""
-          class="size-12 object-contain"
+          class:list={['size-12 object-contain', hasInstall && 'max-sm:size-9']}
           decoding="async"
         />
       </picture>
       <span data-extension-icon-fallback hidden={Boolean(iconUrl)}>
-        <Package class="size-7 text-muted-foreground" aria-hidden="true" />
+        <Package
+          class:list={[
+            'size-7 text-muted-foreground',
+            hasInstall && 'max-sm:size-6',
+          ]}
+          aria-hidden="true"
+        />
       </span>
     </div>
-    <div class="min-w-0 space-y-2">
-      <div class="flex flex-wrap items-center gap-3">
+    <div class:list={['min-w-0 space-y-2', hasInstall && 'max-sm:contents']}>
+      <div
+        class:list={[
+          'flex flex-wrap items-center gap-3',
+          hasInstall && 'max-sm:contents',
+        ]}
+      >
         <h1
           data-extension-name
-          class="break-words text-2xl font-semibold tracking-tight sm:text-3xl"
+          class:list={[
+            'min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl',
+            hasInstall &&
+              'max-sm:basis-[calc(100%-3.75rem)] max-sm:text-balance',
+          ]}
         >
           {content.name ?? id}
         </h1>
@@ -91,6 +113,7 @@ const downloadHref =
           class:list={[
             'text-lg text-muted-foreground',
             type ? 'inline-flex min-w-0 items-center gap-2' : 'contents',
+            hasInstall && 'max-sm:text-base',
           ]}
         >
           <span class="wrap-anywhere" data-extension-version hidden={!version}>
@@ -113,25 +136,29 @@ const downloadHref =
         </span>
         <slot name="status" />
       </div>
-      <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <p class="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <a
           href={`/developer/${developer.identifier}`}
-          class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline"
+          class="inline-flex min-w-0 items-center gap-1.5 underline-offset-4 wrap-anywhere hover:underline"
           data-astro-prefetch="false"
         >
-          <User class="size-3.5" aria-hidden="true" />
+          <User class="size-3.5 shrink-0" aria-hidden="true" />
           {developer.name}
           <ProfileTrustBadge
             approved={developer.approved ?? false}
             publicView
           />
         </a>
-        <span aria-hidden="true">/</span>
-        <span class="break-all">{id}</span>
+        <span class:list={[hasInstall && 'max-sm:hidden']} aria-hidden="true">
+          /
+        </span>
+        <span class:list={['break-all', hasInstall && 'max-sm:hidden']}>
+          {id}
+        </span>
       </p>
     </div>
     {hasInstall && content.description && (
-      <p class="col-span-2 max-w-prose whitespace-pre-line wrap-anywhere text-sm leading-relaxed sm:col-span-1 sm:col-start-2">
+      <p class="max-w-prose basis-full whitespace-pre-line wrap-anywhere text-sm leading-relaxed sm:col-start-2">
         {content.description}
       </p>
     )}
