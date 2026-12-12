@@ -4,6 +4,7 @@ import DateTime from './admin/DateTime.astro';
 import StatusBadge from './admin/StatusBadge.astro';
 import ExtensionWorkspace from './ExtensionWorkspace.astro';
 import ExtensionHeader from './ExtensionHeader.astro';
+import { yourExtensionsBreadcrumb } from '@/lib/breadcrumbs';
 import { editableContent, reconstructionContent } from '@/lib/extension-draft';
 import { createApiClient, type OwnedExtension } from '@/lib/api/client';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
@@ -60,8 +61,7 @@ const previewLabel = showSubmission
   content={{ ...content, name }}
   developer={owned.developer}
   versionLabel={previewLabel}
-  backHref="/account"
-  backLabel="Your Extensions"
+  parents={[yourExtensionsBreadcrumb]}
 >
   <Fragment slot="status">
     <StatusBadge

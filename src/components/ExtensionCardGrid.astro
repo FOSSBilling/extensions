@@ -1,0 +1,21 @@
+---
+import ExtensionCard from './ExtensionCard.astro';
+import type { ExtensionListItem } from '@/lib/api/client';
+
+interface Props {
+  extensions: ExtensionListItem[];
+}
+
+const { extensions } = Astro.props;
+---
+
+<ul
+  data-extension-grid
+  role="list"
+  aria-label="Extensions"
+  class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+>
+  {extensions.map((extension) => (
+    <ExtensionCard extension={extension} />
+  ))}
+</ul>

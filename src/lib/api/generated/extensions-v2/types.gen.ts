@@ -94,6 +94,10 @@ export type ExtensionListItem = {
   id: string;
   identifier: string;
   developer: PublicDeveloper;
+  /**
+   * Declared FOSSBilling version constraint for the listed version
+   */
+  fossbilling_requirement?: string;
 };
 
 export type PublicDeveloper = {

@@ -1,0 +1,185 @@
+---
+import ExtensionCardGrid from '@/components/ExtensionCardGrid.astro';
+import type { ExtensionListItem } from '@/lib/api/client';
+import { directoryLicenseLabel } from '@/lib/license';
+import { EXTENSION_TYPES, EXTENSION_TYPE_LABELS } from '@/types';
+import { Search, SlidersHorizontal } from '@lucide/astro';
+
+interface Props {
+  extensions: ExtensionListItem[];
+  developerProfile?: boolean;
+  developerIdentifier?: string;
+}
+
+const {
+  extensions,
+  developerProfile = false,
+  developerIdentifier,
+} = Astro.props;
+const showFilters =
+  extensions.length > 0 && (!developerProfile || extensions.length > 1);
+const hasRequirements = extensions.some(
+  (extension) => extension.fossbilling_requirement,
+);
+const licenses = [
+  ...new Set(
+    extensions
+      .map(({ license }) => directoryLicenseLabel(license))
+      .filter(Boolean),
+  ),
+].sort();
+---
+
+{showFilters ? (
+  <div data-directory-browser class="mt-4">
+    <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+      <form
+        class="grid min-w-[min(100%,17rem)] flex-1 grid-cols-[minmax(0,1fr)_10.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_12rem] sm:gap-3"
+        role="search"
+      >
+        <div class="input-group">
+          <span data-align="start">
+            <Search class="size-4" aria-hidden="true" />
+          </span>
+          <input
+            type="search"
+            name="q"
+            aria-label="Search Extensions"
+            placeholder="Search…"
+          />
+        </div>
+        <select class="select w-full" name="type" aria-label="Extension Type">
+          <option value="">All Types</option>
+          {EXTENSION_TYPES.map((type) => (
+            <option value={type}>{EXTENSION_TYPE_LABELS[type]}</option>
+          ))}
+        </select>
+      </form>
+      <div class="popover shrink-0">
+        <button
+          type="button"
+          class="btn aria-expanded:before:hidden data-active:bg-muted data-active:border-foreground/40"
+          data-variant="outline"
+          data-size="icon"
+          data-filter-toggle
+          data-tooltip="Advanced Filters"
+          data-align="end"
+          aria-label="Advanced Filters"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="directory-advanced-filters"
+        >
+          <SlidersHorizontal class="size-4" aria-hidden="true" />
+        </button>
+        <div
+          id="directory-advanced-filters"
+          data-popover
+          data-align="end"
+          role="dialog"
+          aria-label="Advanced Filters"
+          aria-hidden="true"
+          class="w-64 max-w-[calc(100vw-2rem)]"
+        >
+          <form data-advanced-form class="grid gap-3">
+            {developerIdentifier && (
+              <p class="text-sm text-muted-foreground">
+                Developer: {developerIdentifier}
+              </p>
+            )}
+            {hasRequirements && (
+              <div class="grid gap-1.5">
+                <label class="label" for="directory-version">
+                  FOSSBilling Version
+                </label>
+                <input
+                  id="directory-version"
+                  class="input w-full"
+                  name="fossbilling"
+                  placeholder="e.g. 0.8.9"
+                  aria-describedby="directory-version-hint"
+                  autocomplete="off"
+                  spellcheck="false"
+                  autofocus
+                />
+                <p
+                  id="directory-version-hint"
+                  class="text-xs text-muted-foreground"
+                >
+                  Match the version requirements declared by extensions.
+                </p>
+              </div>
+            )}
+            <div class="grid gap-1.5">
+              <label class="label" for="directory-license">
+                License
+              </label>
+              <select
+                id="directory-license"
+                class="select w-full"
+                name="license"
+              >
+                <option value="">Any License</option>
+                {licenses.map((license) => (
+                  <option value={license}>{license}</option>
+                ))}
+              </select>
+            </div>
+            {!developerProfile && (
+              <label class="flex items-center gap-2 text-sm">
+                <input class="input" type="checkbox" name="approved" />
+                Approved Developers Only
+              </label>
+            )}
+            <div class="flex items-center justify-between gap-2">
+              {developerIdentifier ? (
+                <a href="/" class="btn" data-variant="secondary" data-size="sm">
+                  Clear Filters
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  class="btn"
+                  data-variant="secondary"
+                  data-size="sm"
+                  data-clear
+                >
+                  Clear Filters
+                </button>
+              )}
+              <button class="btn" data-size="sm" type="submit">
+                Apply Filters
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <p class="sr-only" role="status" data-count>
+      {extensions.length} {extensions.length === 1 ? 'extension' : 'extensions'}
+    </p>
+    <div class="mt-7">
+      <p data-empty hidden class="card px-4 text-sm" data-size="sm">
+        No extensions match. Try a different search or change your filters.
+      </p>
+      <ExtensionCardGrid extensions={extensions} />
+    </div>
+  </div>
+) : extensions.length > 0 ? (
+  <ExtensionCardGrid extensions={extensions} />
+) : (
+  <div class="mt-4 space-y-3">
+    <p class="text-sm text-muted-foreground">
+      {developerIdentifier
+        ? 'No extensions match the selected developer.'
+        : 'No published extensions yet.'}
+    </p>
+    {developerIdentifier && (
+      <a href="/" class="btn" data-variant="secondary" data-size="sm">
+        Clear Filters
+      </a>
+    )}
+  </div>
+)}
+
+<script src="../scripts/directory-browser.ts"></script>

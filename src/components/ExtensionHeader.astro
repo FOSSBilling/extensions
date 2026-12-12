@@ -1,8 +1,11 @@
 ---
+import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import type { BreadcrumbItem } from '@/lib/breadcrumbs';
 import type { StoredExtensionFields } from '@/lib/extensions-data';
 import type { Developer } from '@/types';
 import { latestRelease } from '@/lib/releases';
-import { ArrowLeft, Download, Package, User } from '@lucide/astro';
+import { Download, Package, User } from '@lucide/astro';
 import { directoryAssetAvifUrl } from '@/lib/image-url';
 import { extensionIconUrl } from '@/lib/extension-icon';
 import { releaseDownloadHref } from '@/lib/extension-package';
@@ -10,18 +13,18 @@ import { isSafeHttpUrl } from '@/lib/safe-url';
 interface Props {
   id: string;
   content: StoredExtensionFields;
-  developer: Pick<Developer, 'identifier' | 'name'>;
+  developer: Pick<Developer, 'identifier' | 'name' | 'approved'>;
   versionLabel?: string;
-  backHref?: string;
-  backLabel?: string;
+  parents?: BreadcrumbItem[];
+  showDownload?: boolean;
 }
 const {
   id,
   content,
   developer,
   versionLabel = 'Latest Release',
-  backHref = '/',
-  backLabel = 'Extensions',
+  parents,
+  showDownload = true,
 } = Astro.props;
 const latest = latestRelease(content.releases ?? []);
 const version = latest?.tag ?? content.version;
@@ -31,16 +34,10 @@ const downloadUrl = latest
   : content.download_url;
 ---
 
-<a
-  href={backHref}
-  class="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
->
-  <ArrowLeft class="size-4" aria-hidden="true" />
-  {backLabel}
-</a>
+<Breadcrumb current={content.name ?? id} {parents} />
 <header class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
   <div class="flex min-w-0 items-start gap-4">
-    <div class="flex size-16 shrink-0 items-center justify-center rounded-xl border bg-muted/50">
+    <div class="flex size-16 shrink-0 items-center justify-center rounded-xl border border-border/70">
       <picture>
         <source
           data-extension-icon-avif
@@ -64,9 +61,6 @@ const downloadUrl = latest
       </span>
     </div>
     <div class="min-w-0 space-y-2">
-      <p class="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-        Extension Overview
-      </p>
       <div class="flex flex-wrap items-center gap-3">
         <h1
           data-extension-name
@@ -94,21 +88,27 @@ const downloadUrl = latest
         >
           <User class="size-3.5" aria-hidden="true" />
           {developer.name}
+          <ProfileTrustBadge
+            approved={developer.approved ?? false}
+            publicView
+          />
         </a>
         <span aria-hidden="true">/</span>
         <span class="break-all">{id}</span>
       </p>
     </div>
   </div>
-  <a
-    data-extension-download
-    hidden={!isSafeHttpUrl(downloadUrl)}
-    href={isSafeHttpUrl(downloadUrl) ? downloadUrl : undefined}
-    class="btn shrink-0 self-start"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    <Download class="size-4" aria-hidden="true" />
-    Download
-  </a>
+  {showDownload && (
+    <a
+      data-extension-download
+      hidden={!isSafeHttpUrl(downloadUrl)}
+      href={isSafeHttpUrl(downloadUrl) ? downloadUrl : undefined}
+      class="btn shrink-0 self-start"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <Download class="size-4" aria-hidden="true" />
+      Download
+    </a>
+  )}
 </header>

@@ -1,0 +1,43 @@
+---
+import { ChevronRight, House } from '@lucide/astro';
+import type { BreadcrumbItem } from '@/lib/breadcrumbs';
+
+interface Props {
+  current: string;
+  parents?: readonly BreadcrumbItem[];
+  class?: string;
+}
+
+const { current, parents = [], class: className } = Astro.props;
+const ancestors = [{ label: 'Home', href: '/' }, ...parents];
+---
+
+<nav class:list={['breadcrumb', className]} aria-label="Breadcrumb">
+  <ol>
+    {ancestors.map(({ label, href }, index) => (
+      <>
+        <li class="min-w-0">
+          {index === 0 ? (
+            <a href={href} aria-label={label} class="-m-1 inline-flex p-1">
+              <House class="size-4" aria-hidden="true" />
+            </a>
+          ) : href ? (
+            <a href={href} class="min-w-0 wrap-anywhere">
+              {label}
+            </a>
+          ) : (
+            <span class="min-w-0 wrap-anywhere">{label}</span>
+          )}
+        </li>
+        <li aria-hidden="true">
+          <ChevronRight aria-hidden="true" data-rtl-flip />
+        </li>
+      </>
+    ))}
+    <li class="min-w-0">
+      <span aria-current="page" class="min-w-0 wrap-anywhere">
+        {current}
+      </span>
+    </li>
+  </ol>
+</nav>

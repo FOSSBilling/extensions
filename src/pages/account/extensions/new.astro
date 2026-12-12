@@ -1,4 +1,6 @@
 ---
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { yourExtensionsBreadcrumb } from '@/lib/breadcrumbs';
 import Base from '../../../layouts/Base.astro';
 import DirectoryListingFields from '@/components/DirectoryListingFields.astro';
 import { requireUser } from '@/lib/auth-guard';
@@ -72,6 +74,10 @@ if (!developer) {
 
 <Base title="Submit an Extension — FOSSBilling Extensions">
   <div class="max-w-2xl mx-auto space-y-6">
+    <Breadcrumb
+      current="Submit an Extension"
+      parents={[yourExtensionsBreadcrumb]}
+    />
     <h1 class="text-2xl font-semibold tracking-tight">Submit an Extension</h1>
     <p class="text-muted-foreground text-sm">
       Submissions are reviewed by a moderator before appearing in the public

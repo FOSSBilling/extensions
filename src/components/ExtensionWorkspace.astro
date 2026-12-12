@@ -15,6 +15,7 @@ interface Props {
   id: string;
   releases: boolean;
   developerName?: string;
+  showCompatibility?: boolean;
   selectedVersion?: 'pending' | 'published';
   editor?: {
     userId: string;
@@ -27,8 +28,15 @@ interface Props {
     pendingEditUrl?: string;
   };
 }
-const { content, id, releases, selectedVersion, editor, developerName } =
-  Astro.props;
+const {
+  content,
+  id,
+  releases,
+  selectedVersion,
+  editor,
+  developerName,
+  showCompatibility,
+} = Astro.props;
 const { pendingRevisionId, disabledReason, pendingEditUrl } = editor ?? {};
 const editorContent = editor?.canEdit ? editableContent(content) : null;
 const releaseItems = content.releases ?? [];
@@ -265,7 +273,7 @@ const labels: Record<DraftSection, string> = {
         <section
           class:list={[
             'min-w-0 rounded-xl border bg-card',
-            section === 'listing' ? 'lg:order-2' : 'lg:order-1',
+            section === 'listing' ? 'lg:order-2' : 'scroll-mt-24 lg:order-1',
           ]}
           id={`extension-${section}`}
         >
@@ -354,6 +362,7 @@ const labels: Record<DraftSection, string> = {
               <ExtensionOverviewDetails
                 developerName={developerName}
                 content={content}
+                showCompatibility={showCompatibility}
               />
             ) : (
               <div

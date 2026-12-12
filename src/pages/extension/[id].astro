@@ -5,6 +5,7 @@ import { loadExtensionView, type ExtensionView } from '@/lib/extension-view';
 import { extensionIconUrl } from '@/lib/extension-icon';
 import { getSessionUser } from '@/lib/session';
 import ExtensionHeader from '@/components/ExtensionHeader.astro';
+import ExtensionInstallSummary from '@/components/ExtensionInstallSummary.astro';
 import ExtensionWorkspace from '@/components/ExtensionWorkspace.astro';
 import { ApiRequestError, getApiErrorMessage } from '@/lib/api/client';
 
@@ -91,12 +92,19 @@ const releasesView = Astro.url.searchParams.get('view') === 'releases';
             id={view.extension.identifier}
             content={view.extension}
             developer={view.extension.developer}
+            parents={[{ label: 'Extension' }]}
+            showDownload={false}
+          />
+          <ExtensionInstallSummary
+            extension={view.extension}
+            releasesView={releasesView}
           />
           <ExtensionWorkspace
             id={view.extension.identifier}
             content={view.extension}
             developerName={view.extension.developer.name}
             releases={releasesView}
+            showCompatibility={false}
           />
         </>
       )}

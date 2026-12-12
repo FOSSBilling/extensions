@@ -13,3 +13,8 @@ export function licenseUrl(
     ? `https://spdx.org/licenses/${id}.html`
     : undefined;
 }
+
+export function directoryLicenseLabel(license: string): string {
+  const label = license.trim();
+  return /^apache(?: license)?[- ]2\.0$/i.test(label) ? 'Apache-2.0' : label;
+}

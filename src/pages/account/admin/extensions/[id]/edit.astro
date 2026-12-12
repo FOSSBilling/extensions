@@ -136,23 +136,20 @@ const title = base?.name || owned?.identifier || id;
 <Admin
   title={`Correct ${title} — FOSSBilling Extensions`}
   active="extensions"
+  breadcrumb="Correct Listing"
+  parents={[
+    { label: 'Extensions', href: '/account/admin/extensions' },
+    ...(owned
+      ? [
+          {
+            label: title,
+            href: `/account/admin/extensions/${owned.identifier}`,
+          },
+        ]
+      : []),
+  ]}
   description={`Moderator correction of the live listing for ${id}.`}
 >
-  <div slot="actions">
-    <a
-      href={
-        owned
-          ? `/account/admin/extensions/${owned.identifier}`
-          : '/account/admin/extensions'
-      }
-      class="btn"
-      data-size="sm"
-      data-variant="outline"
-    >
-      Back to Detail
-    </a>
-  </div>
-
   {loadError && (
     <div class="alert" data-variant="destructive">
       <CircleAlert class="size-4" />
@@ -168,10 +165,6 @@ const title = base?.name || owned?.identifier || id;
 
   {owned && (
     <div class="max-w-2xl mx-auto space-y-6">
-      <h1 class="text-2xl font-semibold tracking-tight">
-        Correct {owned.published?.name ?? owned.identifier}
-      </h1>
-
       {!owned.published ? (
         <div class="alert">
           <CircleAlert class="size-4" />
