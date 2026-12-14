@@ -123,9 +123,6 @@ import type {
   PostExtensionsData,
   PostExtensionsErrors,
   PostExtensionsResponses,
-  PostModerationAvatarsSweepData,
-  PostModerationAvatarsSweepErrors,
-  PostModerationAvatarsSweepResponses,
   PostPackagesCleanupData,
   PostPackagesCleanupErrors,
   PostPackagesCleanupResponses,
@@ -1160,30 +1157,4 @@ export const getDevelopersById = <ThrowOnError extends boolean = false>(
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/developers/{id}',
     ...options,
-  });
-
-/**
- * Delete unreferenced frozen avatars from B2 (temporary)
- */
-export const postModerationAvatarsSweep = <
-  ThrowOnError extends boolean = false,
->(
-  options?: Options<PostModerationAvatarsSweepData, ThrowOnError>,
-): RequestResult<
-  PostModerationAvatarsSweepResponses,
-  PostModerationAvatarsSweepErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).post<
-    PostModerationAvatarsSweepResponses,
-    PostModerationAvatarsSweepErrors,
-    ThrowOnError
-  >({
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/moderation/avatars/sweep',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
   });
