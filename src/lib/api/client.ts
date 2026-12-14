@@ -21,6 +21,7 @@ import {
   getModerationCounts,
   getRevisions,
   getUsersMe,
+  getUsersMeGithub,
   patchUsersMe,
   postDevelopersByIdApprove,
   postDevelopersByIdClaim,
@@ -540,6 +541,8 @@ export function createApiClient(env: ApplicationEnv, subject: string) {
     },
 
     getUser: (): Promise<AccountUser> => callResult(getUsersMe({ client })),
+
+    getGithubIdentity: () => callResult(getUsersMeGithub({ client })),
 
     updateUserProfile: (displayName: string | null) =>
       callResult(patchUsersMe({ client, body: { display_name: displayName } })),

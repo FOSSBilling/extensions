@@ -1,0 +1,104 @@
+---
+import { ChevronRight } from '@lucide/astro';
+import type { OwnedExtensionListItem } from '@/lib/api/client';
+import StatusBadge from '@/components/admin/StatusBadge.astro';
+
+interface Props {
+  extensions: readonly OwnedExtensionListItem[];
+  error: string | null;
+  canSubmit?: boolean;
+}
+
+const { extensions, error, canSubmit = false } = Astro.props;
+---
+
+<section
+  id="your-extensions"
+  class:list={[
+    'card min-w-0 scroll-mt-22',
+    !error && extensions.length > 0 && 'pb-0',
+  ]}
+  data-size="sm"
+>
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-semibold">Your Extensions</h2>
+    {canSubmit && (
+      <a href="/account/extensions/new" class="btn" data-size="sm">
+        Submit New Extension
+      </a>
+    )}
+  </header>
+  {error ? (
+    <section>
+      <p class="text-sm text-destructive">{error}</p>
+    </section>
+  ) : extensions.length === 0 ? (
+    <section>
+      <p class="text-sm text-muted-foreground">
+        You don't have any extensions yet.
+      </p>
+    </section>
+  ) : (
+    <ul class="divide-y divide-border border-t">
+      {extensions.map((ext) => {
+        const version = ext.published?.version;
+        const rejected =
+          !ext.pending_revision && ext.last_review?.status === 'rejected';
+        return (
+          <li class="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/40 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <a
+                href={`/extension/${ext.identifier}`}
+                class="min-w-0 text-sm font-medium wrap-anywhere underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+              >
+                {ext.published?.name ??
+                  ext.pending_revision?.name ??
+                  ext.identifier}
+              </a>
+              {version && (
+                <span class="min-w-0 text-xs text-muted-foreground tabular-nums wrap-anywhere">
+                  {/^\d/.test(version) ? `v${version}` : version}
+                </span>
+              )}
+            </div>
+            <div class="col-start-1 row-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-2 sm:row-start-1">
+              {ext.delisted ? (
+                <StatusBadge status="delisted" />
+              ) : (
+                ext.published && (
+                  <span class="badge" data-variant="outline">
+                    Live
+                  </span>
+                )
+              )}
+              {ext.pending_revision ? (
+                <StatusBadge
+                  status="pending"
+                  label={ext.published ? 'Update in Review' : 'Pending Review'}
+                />
+              ) : rejected ? (
+                <StatusBadge
+                  status="rejected"
+                  label={ext.published ? 'Update Rejected' : 'Rejected'}
+                />
+              ) : (
+                !ext.published && (
+                  <StatusBadge status="never-published" label="Draft" />
+                )
+              )}
+            </div>
+            <ChevronRight
+              class="col-start-2 row-span-2 row-start-1 size-4 text-muted-foreground sm:col-start-3 sm:row-span-1"
+              aria-hidden="true"
+            />
+            {rejected && ext.last_review?.review_note && (
+              <p class="col-span-full text-xs text-muted-foreground wrap-anywhere">
+                {ext.last_review.review_note}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>

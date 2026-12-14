@@ -543,6 +543,11 @@
           },
           "created_at": {
             "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": ["id", "created_at"]
@@ -874,6 +879,11 @@
               },
               "created_at": {
                 "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
               },
               "content": {
                 "$ref": "#/components/schemas/StoredExtensionContent"
@@ -1607,6 +1617,22 @@
           "github_orgs_expires_at"
         ],
         "additionalProperties": false
+      },
+      "GithubIdentity": {
+        "type": "object",
+        "properties": {
+          "github_login": {
+            "type": ["string", "null"]
+          },
+          "github_orgs": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "string"
+            },
+            "description": "GitHub organization handles from the caller's current membership snapshot. Null means the snapshot is unavailable or expired."
+          }
+        },
+        "required": ["github_login", "github_orgs"]
       },
       "UserProfileUpdate": {
         "type": "object",
@@ -3830,6 +3856,65 @@
           },
           "409": {
             "description": "Account still owns protected domain records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/github": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get the caller's linked GitHub identity",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's GitHub login and current organization memberships",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "$ref": "#/components/schemas/GithubIdentity"
+                    }
+                  },
+                  "required": ["result"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bearer is valid but the account is inactive",
             "content": {
               "application/json": {
                 "schema": {

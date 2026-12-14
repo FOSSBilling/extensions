@@ -3,6 +3,7 @@ import Breadcrumb from '@/components/Breadcrumb.astro';
 import { yourExtensionsBreadcrumb } from '@/lib/breadcrumbs';
 import Base from '../../../layouts/Base.astro';
 import DirectoryListingFields from '@/components/DirectoryListingFields.astro';
+import SourceUrlField from '@/components/SourceUrlField.astro';
 import { requireUser } from '@/lib/auth-guard';
 import { getSessionUser } from '@/lib/session';
 import {
@@ -43,7 +44,7 @@ if (Astro.request.method === 'POST') {
     const payload = buildExtensionCreatePayload(form, artifact);
     await api.createExtension(payload);
     await setFlash(Astro, Astro.locals.env.sessionSecret, {
-      title: 'Submitted for Review.',
+      title: 'Submitted for Review',
     });
     return Response.json({ url: `/extension/${payload.identifier}` });
   } catch (error) {
@@ -73,16 +74,17 @@ if (!developer) {
 ---
 
 <Base title="Submit an Extension — FOSSBilling Extensions">
-  <div class="max-w-2xl mx-auto space-y-6">
+  <div class="mx-auto max-w-2xl space-y-5 sm:space-y-6">
     <Breadcrumb
       current="Submit an Extension"
       parents={[yourExtensionsBreadcrumb]}
     />
-    <h1 class="text-2xl font-semibold tracking-tight">Submit an Extension</h1>
-    <p class="text-muted-foreground text-sm">
-      Submissions are reviewed by a moderator before appearing in the public
-      directory.
-    </p>
+    <header class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight">Submit an Extension</h1>
+      <p class="text-sm text-muted-foreground">
+        A moderator reviews your submission before it appears in the directory.
+      </p>
+    </header>
     <div id="new-extension">
       <noscript>
         <p>JavaScript is required to prepare an extension package.</p>
@@ -91,48 +93,103 @@ if (!developer) {
         class="alert"
         data-variant="destructive"
         role="alert"
+        tabindex="-1"
         data-upload-error
         hidden
       ></p>
       <form method="POST" class="space-y-5">
-        <label class="grid gap-2 text-sm font-medium">
-          Extension ZIP
-          <input
-            id="source"
-            type="file"
-            class="input w-full"
-            accept=".zip,application/zip"
-            aria-describedby="new-extension-source-help"
-          />
-        </label>
-        <label class="grid gap-2 text-sm font-medium">
-          GitHub Release ZIP URL
-          <input
-            class="input w-full"
-            name="github_url"
-            type="url"
-            maxlength="2048"
-            aria-describedby="new-extension-source-help"
-          />
-        </label>
-        <p id="new-extension-source-help" class="text-xs text-muted-foreground">
-          Upload a ZIP or link to a public GitHub release asset. The ZIP can be
-          up to 5 MiB and must contain manifest.json at its root.
-        </p>
-        <DirectoryListingFields />
-        <label class="grid gap-2 text-sm font-medium">
-          Release Date
-          <input
-            class="input w-full"
-            name="release_date"
-            type="date"
-            required
-          />
-        </label>
-        <label class="grid gap-2 text-sm font-medium">
-          Changelog URL
-          <input class="input w-full" name="changelog_url" type="url" />
-        </label>
+        <SourceUrlField label="Source Repository" />
+        <fieldset class="fieldset space-y-3" id="package-source">
+          <legend class="mb-3" data-variant="label">
+            Package Source
+          </legend>
+          <div class="grid gap-2 sm:grid-cols-2">
+            {[
+              {
+                value: 'zip',
+                label: 'Upload ZIP',
+                description: 'Choose a file from your device.',
+              },
+              {
+                value: 'github',
+                label: 'GitHub Release',
+                description: 'Use a ZIP from a public release.',
+              },
+            ].map(({ value, label, description }) => (
+              <label for={`package-${value}`} class="min-w-0 cursor-pointer">
+                <span class="field" data-orientation="horizontal">
+                  <span>
+                    <strong id={`package-${value}-label`}>{label}</strong>
+                    <span id={`package-${value}-description`}>
+                      {description}
+                    </span>
+                  </span>
+                  <input
+                    class="input"
+                    type="radio"
+                    id={`package-${value}`}
+                    name="package_source"
+                    value={value}
+                    checked={value === 'zip'}
+                    aria-labelledby={`package-${value}-label`}
+                    aria-describedby={`package-${value}-description`}
+                  />
+                </span>
+              </label>
+            ))}
+          </div>
+          <div class="field" data-package-input="zip">
+            <label for="source">Extension ZIP</label>
+            <input
+              id="source"
+              type="file"
+              class="input"
+              accept=".zip,application/zip"
+              aria-describedby="new-extension-source-help"
+              required
+            />
+          </div>
+          <div class="field" data-package-input="github" hidden>
+            <label for="github-url">GitHub Release ZIP URL</label>
+            <input
+              class="input"
+              id="github-url"
+              name="github_url"
+              type="url"
+              maxlength="2048"
+              placeholder="https://github.com/owner/repo/releases/download/v1.0.0/extension.zip"
+              aria-describedby="new-extension-source-help"
+              required
+              disabled
+            />
+          </div>
+          <p
+            id="new-extension-source-help"
+            class="text-sm text-muted-foreground"
+          >
+            The ZIP must be 5 MiB or smaller and contain{' '}
+            <code>manifest.json</code> at its root.
+          </p>
+        </fieldset>
+        <fieldset class="fieldset space-y-4">
+          <legend class="mb-3" data-variant="label">
+            Listing Details
+          </legend>
+          <DirectoryListingFields includeSource={false} />
+          <label class="grid gap-2 text-sm font-medium">
+            Release Date
+            <input
+              class="input w-full"
+              name="release_date"
+              type="date"
+              required
+            />
+          </label>
+          <label class="grid gap-2 text-sm font-medium">
+            Changelog URL
+            <input class="input w-full" name="changelog_url" type="url" />
+          </label>
+        </fieldset>
         <button type="submit" class="btn">
           Submit for Review
         </button>
@@ -154,12 +211,31 @@ if (!developer) {
 
   const root = document.querySelector('#new-extension');
   const form = root?.querySelector('form');
-  const input = root?.querySelector<HTMLInputElement>('#source');
+  const repositoryInput = form?.querySelector<HTMLInputElement>(
+    '[name="source_url"]',
+  );
+  const source = form?.querySelector<HTMLFieldSetElement>('#package-source');
+  const zipInput = source?.querySelector<HTMLInputElement>('#source');
   const error = root?.querySelector<HTMLElement>('[data-upload-error]');
   const submit = form?.querySelector<HTMLButtonElement>(
     'button[type="submit"]',
   );
-  if (form && submit && error) {
+  if (form && repositoryInput && source && zipInput && submit && error) {
+    const fields = source.querySelectorAll<HTMLElement>('[data-package-input]');
+    const syncSource = () => {
+      const selected = source.querySelector<HTMLInputElement>(
+        'input[name="package_source"]:checked',
+      );
+      for (const field of fields) {
+        const input = field.querySelector('input');
+        field.hidden = field.dataset.packageInput !== selected?.value;
+        if (input) input.disabled = field.hidden;
+      }
+      error.hidden = true;
+    };
+    source.addEventListener('change', syncSource);
+    syncSource();
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (submit.disabled) return;
@@ -167,18 +243,18 @@ if (!developer) {
       submit.disabled = true;
       error.hidden = true;
       try {
-        const selectedFile = input?.files?.[0];
-        const file = selectedFile?.size ? selectedFile : undefined;
+        const file = zipInput.disabled ? undefined : zipInput.files?.[0];
         const body = new FormData(form);
         const githubUrl = formString(body, 'github_url');
+        body.delete('package_source');
         body.delete('github_url');
-        if (Boolean(file) === Boolean(githubUrl))
+        if (!file && !githubUrl)
           throw new Error(
-            'Choose a ZIP file or enter a GitHub Release ZIP URL.',
+            'Choose a ZIP file or enter a GitHub release ZIP URL.',
           );
-        submit.textContent = file
-          ? 'Uploading Source ZIP…'
-          : 'Importing Package…';
+        source.disabled = true;
+        repositoryInput.readOnly = true;
+        submit.textContent = file ? 'Uploading ZIP…' : 'Importing ZIP…';
         const job = file
           ? await completePackageUpload(await reservePackageUpload(file), file)
           : await importGitHubPackage(githubUrl);
@@ -210,7 +286,10 @@ if (!developer) {
             ? cause.message
             : 'Unable to submit the extension.';
         error.hidden = false;
+        error.focus();
       } finally {
+        source.disabled = false;
+        repositoryInput.readOnly = false;
         submit.disabled = false;
         submit.textContent = label;
       }

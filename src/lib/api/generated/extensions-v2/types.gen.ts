@@ -154,6 +154,7 @@ export type OwnedExtensionListItem = {
 export type PendingRevisionRef = {
   id: string;
   created_at: string;
+  name?: string;
 };
 
 export type RevisionReview = {
@@ -256,6 +257,7 @@ export type OwnedExtension = {
   pending_revision: {
     id: string;
     created_at: string;
+    name?: string;
     content: StoredExtensionContent;
   } | null;
   last_review: RevisionReview | null;
@@ -454,6 +456,14 @@ export type UserIdentityInput = {
   github_login: string | null;
   github_orgs: Array<string> | null;
   github_orgs_expires_at: string | null;
+};
+
+export type GithubIdentity = {
+  github_login: string | null;
+  /**
+   * GitHub organization handles from the caller's current membership snapshot. Null means the snapshot is unavailable or expired.
+   */
+  github_orgs: Array<string> | null;
 };
 
 export type UserProfileUpdate = {
@@ -1377,6 +1387,43 @@ export type PatchUsersMeResponses = {
 
 export type PatchUsersMeResponse =
   PatchUsersMeResponses[keyof PatchUsersMeResponses];
+
+export type GetUsersMeGithubData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/users/me/github';
+};
+
+export type GetUsersMeGithubErrors = {
+  /**
+   * Missing or invalid bearer token
+   */
+  401: Error;
+  /**
+   * The bearer is valid but the account is inactive
+   */
+  403: Error;
+  /**
+   * Database error
+   */
+  500: Error;
+};
+
+export type GetUsersMeGithubError =
+  GetUsersMeGithubErrors[keyof GetUsersMeGithubErrors];
+
+export type GetUsersMeGithubResponses = {
+  /**
+   * The caller's GitHub login and current organization memberships
+   */
+  200: {
+    result: GithubIdentity;
+  };
+};
+
+export type GetUsersMeGithubResponse =
+  GetUsersMeGithubResponses[keyof GetUsersMeGithubResponses];
 
 export type PostDevelopersByIdClaimData = {
   body?: ClaimNote;

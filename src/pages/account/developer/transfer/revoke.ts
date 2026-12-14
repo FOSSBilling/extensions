@@ -15,7 +15,7 @@ export const POST: APIRoute = formAction({
 
     await createApiClient(env, user.sub).revokeTransfer(developer.identifier);
     await setFlash(context, env.sessionSecret, {
-      title: 'Pending transfer link revoked.',
+      title: 'Transfer Link Revoked',
     });
   },
 });
