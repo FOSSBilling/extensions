@@ -74,6 +74,9 @@ import type {
   GetRevisionsResponses,
   GetUsersMeData,
   GetUsersMeErrors,
+  GetUsersMeGithubData,
+  GetUsersMeGithubErrors,
+  GetUsersMeGithubResponses,
   GetUsersMeResponses,
   PatchUsersMeData,
   PatchUsersMeErrors,
@@ -431,6 +434,26 @@ export const patchUsersMe = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options?.headers,
     },
+  });
+
+/**
+ * Get the caller's linked GitHub identity
+ */
+export const getUsersMeGithub = <ThrowOnError extends boolean = false>(
+  options?: Options<GetUsersMeGithubData, ThrowOnError>,
+): RequestResult<
+  GetUsersMeGithubResponses,
+  GetUsersMeGithubErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    GetUsersMeGithubResponses,
+    GetUsersMeGithubErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/users/me/github',
+    ...options,
   });
 
 /**

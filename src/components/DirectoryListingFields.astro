@@ -4,8 +4,9 @@ import SourceUrlField from './SourceUrlField.astro';
 interface Props {
   values?: { description: string; sourceUrl: string; readme: string };
   readmeOnly?: boolean;
+  includeSource?: boolean;
 }
-const { values, readmeOnly = false } = Astro.props;
+const { values, readmeOnly = false, includeSource = true } = Astro.props;
 ---
 
 {!readmeOnly && (
@@ -23,7 +24,7 @@ const { values, readmeOnly = false } = Astro.props;
         }
       >{values?.description}</textarea>
     </label>
-    <SourceUrlField value={values?.sourceUrl} />
+    {includeSource && <SourceUrlField value={values?.sourceUrl} />}
   </>
 )}
 <label class="grid gap-2 text-sm font-medium">

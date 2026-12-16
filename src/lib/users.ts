@@ -106,23 +106,3 @@ export async function deleteUser(
 ): Promise<void> {
   await createApiClient(env, userId).deleteUser();
 }
-
-type UserProfile = {
-  display_name: string | null;
-};
-
-export async function getUserProfile(
-  env: ApplicationEnv,
-  userId: string,
-): Promise<UserProfile> {
-  const user = await getUser(env, userId);
-  return { display_name: user.display_name };
-}
-
-export async function updateUserProfile(
-  env: ApplicationEnv,
-  userId: string,
-  profile: UserProfile,
-): Promise<void> {
-  await createApiClient(env, userId).updateUserProfile(profile.display_name);
-}

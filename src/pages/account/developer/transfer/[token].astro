@@ -28,8 +28,8 @@ if (Astro.request.method === 'POST') {
   try {
     await api.acceptTransfer(token);
     await setFlash(Astro, Astro.locals.env.sessionSecret, {
-      title: 'Transfer accepted',
-      description: 'This profile is now yours.',
+      title: 'Transfer Accepted',
+      description: 'You now manage this developer profile and its extensions.',
     });
     return Astro.redirect('/account/developer');
   } catch (e) {
@@ -42,7 +42,7 @@ if (Astro.request.method === 'POST') {
 ---
 
 <Base title="Accept Developer Profile Transfer — FOSSBilling Extensions">
-  <div class="max-w-lg mx-auto space-y-6">
+  <div class="max-w-lg mx-auto space-y-5 sm:space-y-6">
     <Breadcrumb
       current="Accept Profile Transfer"
       parents={[
@@ -50,14 +50,16 @@ if (Astro.request.method === 'POST') {
         { label: 'Developer Profile', href: '/account/developer' },
       ]}
     />
-    <h1 class="text-2xl font-semibold tracking-tight">
-      Accept Profile Transfer
-    </h1>
-    <p class="text-muted-foreground text-sm">
-      Someone has sent you a link to take ownership of a developer profile.
-      Accepting replaces any developer profile you currently own with this one,
-      and clears its approved badge until a moderator reviews it again.
-    </p>
+    <header class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight">
+        Accept Profile Transfer
+      </h1>
+      <p class="text-sm text-muted-foreground">
+        Accepting gives you ownership of the developer profile and its
+        extensions. You can accept only if you don’t already own a developer
+        profile.
+      </p>
+    </header>
 
     {error && (
       <div class="alert" data-variant="destructive">
@@ -67,13 +69,20 @@ if (Astro.request.method === 'POST') {
     )}
 
     <div class="card">
-      <section>
-        <form method="POST" class="flex gap-3">
+      <section class="space-y-4">
+        <p class="text-sm">
+          Signed in as <strong>{user.account.display_name || user.name}</strong>
+        </p>
+        <p class="text-sm text-muted-foreground">
+          Accepting clears the profile’s approval and GitHub verification.
+          Pending extension submissions need to be resubmitted.
+        </p>
+        <form method="POST" class="flex flex-wrap gap-3">
           <button type="submit" class="btn">
             Accept Transfer
           </button>
           <a href="/account" class="btn" data-variant="ghost">
-            Cancel
+            Back to Account
           </a>
         </form>
       </section>

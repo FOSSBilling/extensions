@@ -19,16 +19,16 @@ import {
 } from '@/lib/developer-form';
 import { DEVELOPER_TYPES } from '@/types';
 import { buildGithubReconnectUrl } from '@/lib/oauth';
-import { CircleAlert, CircleCheck, Copy } from '@lucide/astro';
+import { CircleAlert, CircleCheck, Copy, RefreshCw } from '@lucide/astro';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.astro';
 import { setFlash } from '@/lib/flash';
 import { formatDateTimeInZone } from '@/lib/format-date';
-import { stripUrlScheme } from '@/lib/url-prefix';
+import { stripUrlScheme, withHttpsScheme } from '@/lib/url-prefix';
 import type {
-  PendingDeveloperClaim,
+  DeveloperProfileInput,
   DeveloperTransfer,
+  PendingDeveloperClaim,
 } from '@/lib/api/client';
-import type { DeveloperProfileInput } from '@/lib/api/client';
 
 const env = Astro.locals.env;
 const guard = await requireUser(Astro, env);
@@ -37,67 +37,42 @@ const user = guard;
 
 let developer = await getDeveloperByOwner(env, user.sub);
 const isEdit = Boolean(developer);
+const pageTitle = isEdit
+  ? 'Edit Developer Profile'
+  : 'Create Developer Profile';
 
-// Gates both the delete-profile action below and full account deletion
-// (/account/delete) — a developer profile with any extensions attached,
-// published or not, can't be removed without orphaning them first.
 const extensions = isEdit ? await getExtensionsByOwner(env, user.sub) : [];
-
-// Drives whether "Generate"/"Re-generate" wording and the "Revoke" button
-// show — re-checked below after a successful transfer-initiate, since that
-// action makes one pending without a redirect (see the comment on that
-// branch) in between.
-let pendingTransfer =
-  isEdit && developer ? developer.has_pending_transfer === true : false;
-
+let pendingTransfer = developer?.has_pending_transfer === true;
 const api = createApiClient(env, user.sub);
-
-// The runtime adapter may provide an IANA name for the viewer's timezone.
-// Falling back to UTC keeps this page portable to providers without request
-// geolocation metadata.
 const timeZone = Astro.locals.timeZone ?? 'UTC';
 
 let myClaims: PendingDeveloperClaim[] = [];
-// Unlike the informational display on /account, a failure here must not
-// fail open: this page's own gate below is the actual enforcement point for
-// "only one profile per user", so an unknown claim state has to block
-// creation the same as a known-pending one, not silently allow it.
+// Block creation when a pending claim might already become a profile.
 let claimsLoadFailed = false;
+let githubIdentity:
+  Awaited<ReturnType<typeof api.getGithubIdentity>> | undefined;
 if (!isEdit) {
-  try {
-    myClaims = await api.listMyClaims();
-  } catch {
-    claimsLoadFailed = true;
-  }
+  const [claims, identity] = await Promise.allSettled([
+    api.listMyClaims(),
+    api.getGithubIdentity(),
+  ]);
+  if (claims.status === 'fulfilled') myClaims = claims.value;
+  else claimsLoadFailed = true;
+  if (identity.status === 'fulfilled') githubIdentity = identity.value;
 }
-// A user can only ever own one developer profile, so a pending claim (which
-// may still be approved and transfer ownership at any time) blocks starting
-// a separate one from scratch — same guard as the "Create" link on /account.
 const pendingClaim = myClaims.find((c) => c.status === 'pending');
 
 let error: string | null = null;
-// Set only when creation failed because the id belongs to an existing,
-// unowned profile (e.g. a legacy extension author) — points the user at
-// the claim flow on that profile's public page instead of a dead end.
-let idTaken = false;
-// Set when the API reports GITHUB_MISMATCH: the id is a real GitHub org/user
-// the caller's linked identity doesn't currently evidence. Most often a stale
-// org snapshot — the user granted the org to the GitHub OAuth App after their
-// last sign-in, so auth still serves the old (fresh-but-incomplete) list and
-// plain re-login never re-fetches it. Points at the re-link flow below.
+let canClaimExistingProfile = false;
 let githubMismatch = false;
 let transferResult: DeveloperTransfer | null = null;
-// Falls back to the just-submitted values on a failed save, so a rejected
-// submission (e.g. duplicate id) doesn't blank the form and force retyping.
 let submitted: DeveloperProfileInput | null = null;
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
 
-  // transfer-initiate can't redirect like every other action in this app
-  // does — the token must never appear in a URL, so it's rendered inline
-  // instead. transfer-revoke has no such constraint and lives in its own
-  // route (transfer/revoke.ts), matching the rest of the app.
+  // Show the one-time link in the response without putting it in the
+  // sender's address bar or redirect URL.
   if (form.get('intent') === 'transfer-initiate' && developer) {
     try {
       transferResult = await api.initiateTransfer(developer.identifier);
@@ -125,18 +100,13 @@ if (Astro.request.method === 'POST') {
             : 'Unable to delete your developer profile. Please try again.';
       }
     }
-  } else if (!isEdit && claimsLoadFailed) {
-    error = 'Unable to verify your claim status right now. Please try again.';
-  } else if (!isEdit && pendingClaim) {
-    error =
-      'You have a pending claim on another profile — cancel it before creating a new one.';
-  } else {
+  } else if (isEdit || (!claimsLoadFailed && !pendingClaim)) {
     try {
       const payload = buildDeveloperProfile(form, developer);
       submitted = payload;
       developer = await api.upsertDeveloperProfile(payload);
       await setFlash(Astro, Astro.locals.env.sessionSecret, {
-        title: 'Developer Profile Saved.',
+        title: isEdit ? 'Developer Profile Saved' : 'Developer Profile Created',
       });
       return Astro.redirect('/account');
     } catch (e) {
@@ -145,62 +115,67 @@ if (Astro.request.method === 'POST') {
           ? getApiErrorMessage(e)
           : e instanceof DeveloperValidationError
             ? e.message
-            : 'Something went wrong saving your developer profile. Please try again.';
-      // Matched on the api repo's dedicated DEVELOPER_ID_TAKEN code, not the
-      // message text, so a reworded message can't silently break this. Only
-      // points at the claim flow when the conflicting profile is actually
-      // unclaimed — a profile someone else already owns has no claim option,
-      // so showing this guidance there would be a dead end.
+            : 'Couldn’t save your developer profile. Try again.';
       if (
         !isEdit &&
         e instanceof ApiRequestError &&
         e.code === 'DEVELOPER_ID_TAKEN' &&
         submitted?.identifier
       ) {
+        error = 'This Developer ID is already in use.';
         const conflicting = await getDeveloperByIdentifier(
           env,
           submitted.identifier,
         );
-        idTaken = conflicting?.unclaimed === true;
+        canClaimExistingProfile = conflicting?.unclaimed === true;
       }
       if (e instanceof ApiRequestError && e.code === 'GITHUB_MISMATCH') {
+        error =
+          'This Developer ID doesn’t match the selected developer type or your GitHub access.';
         githubMismatch = true;
       }
     }
   }
 }
 
-// Form field values only — isEdit/preview/transfer sections below still key
-// off the real (saved) `developer`, not a failed, unsaved submission.
+// Preserve the attempted values when a save fails.
 const fields = submitted ?? developer;
+const publisherType = fields?.type ?? DEVELOPER_TYPES[0];
+const websiteValue = stripUrlScheme(fields?.URL);
+const verifiedWebsite = developer?.github_url_verified
+  ? developer.URL
+  : undefined;
+const accountName = user.account.display_name || user.name;
+const accountAvatar = stripUrlScheme(user.picture);
+const githubLogin = githubIdentity?.github_login?.toLowerCase() ?? '';
+const githubOrganizations = [
+  ...new Set(githubIdentity?.github_orgs?.map((org) => org.toLowerCase())),
+].sort();
+const useGithubLogin =
+  !isEdit && publisherType === 'user' && Boolean(githubLogin);
+const showOrganizationPicker =
+  publisherType === 'organization' && githubOrganizations.length > 0;
 
-// Sends the user to auth's /account page and back through our own OIDC login
-// so the ID token is re-issued with freshly linked github_orgs — granting the
-// org in GitHub settings alone never refreshes the snapshot served here.
+// Reconnecting GitHub refreshes the organization snapshot used by the API.
 const reconnectUrl = buildGithubReconnectUrl(
   Astro.url.origin,
   '/account/developer',
 );
 ---
 
-<Base title="Developer Profile — FOSSBilling Extensions">
-  <div class="max-w-2xl mx-auto space-y-6">
-    <Breadcrumb current="Developer Profile" parents={[accountBreadcrumb]} />
-    <h1 class="text-2xl font-semibold tracking-tight">Developer Profile</h1>
-    <p class="text-muted-foreground text-sm">
-      This is the publisher identity shown on your extensions in the directory,
-      and on your public developer page. Changes take effect immediately — you
-      can submit extensions under this profile right away. A moderator will
-      review it separately and mark it approved, shown as a badge on your
-      account page. Once your profile is GitHub verified, edits no longer need
-      re-review.
-    </p>
-
-    {!isEdit && claimsLoadFailed && (
-      <p class="text-sm text-destructive">
-        Unable to load your profile claims right now.
-      </p>
-    )}
+<Base title={`${pageTitle} — FOSSBilling Extensions`}>
+  <div class="mx-auto max-w-2xl space-y-5 sm:space-y-6">
+    <Breadcrumb current={pageTitle} parents={[accountBreadcrumb]} />
+    <header class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight">{pageTitle}</h1>
+      {(!isEdit || developer?.approved) && (
+        <p class="text-sm text-muted-foreground">
+          {isEdit
+            ? 'Editing this profile clears its approval until a moderator reviews it again.'
+            : 'Create a public profile to submit extensions to the directory.'}
+        </p>
+      )}
+    </header>
 
     {!isEdit && myClaims.length > 0 && (
       <div class="card">
@@ -237,7 +212,7 @@ const reconnectUrl = buildGithubReconnectUrl(
                         data-size="sm"
                         data-variant="ghost"
                       >
-                        Cancel
+                        Cancel Claim
                       </button>
                     </form>
                   )}
@@ -254,27 +229,23 @@ const reconnectUrl = buildGithubReconnectUrl(
         <CircleAlert class="size-4" />
         <section>
           <p>{error}</p>
-          {idTaken && submitted?.identifier && (
+          {canClaimExistingProfile && submitted?.identifier && (
             <p>
-              If this is your existing extension author profile, you can request
-              to claim it instead of creating a new one — visit{' '}
+              If this is your profile, open{' '}
               <a href={`/developer/${submitted.identifier}`} class="underline">
-                the public profile page for "{submitted.identifier}"
+                its public page
               </a>{' '}
-              and use the "Claim this profile" option.
+              and choose “Claim this profile”.
             </p>
           )}
           {githubMismatch && (
             <p>
-              If you recently joined the organization or granted it access to
-              the FOSSBilling OAuth App in GitHub settings, that grant is not
-              picked up until you re-link here — re-logging in alone keeps the
-              old organization list.{' '}
               <a href={reconnectUrl} class="underline">
-                Refresh GitHub organization access
+                Refresh GitHub Access
               </a>{' '}
-              (grant the organization on GitHub when asked), then try saving
-              again.
+              {fields?.type === 'organization'
+                ? 'and grant access to your organization when prompted. Then try again.'
+                : 'using the GitHub account for this Developer ID, then try again.'}
             </p>
           )}
         </section>
@@ -285,131 +256,274 @@ const reconnectUrl = buildGithubReconnectUrl(
       <section>
         {!isEdit && claimsLoadFailed ? (
           <p class="text-muted-foreground text-sm">
-            Unable to verify your claim status right now, so profile creation is
-            paused — please try again.
+            We couldn’t check your profile claims. Reload the page to try again.
           </p>
         ) : !isEdit && pendingClaim ? (
           <p class="text-muted-foreground text-sm">
             You have a pending claim on{' '}
-            <strong>{pendingClaim.developer_identifier}</strong>. Cancel it
-            above before creating a separate profile — a claim can be approved
-            at any time, and you can only ever own one.
+            <strong>{pendingClaim.developer_identifier}</strong>. Cancel the
+            claim to create a new profile.
           </p>
         ) : (
-          <form method="POST" class="space-y-8">
-            <div
-              role="group"
-              aria-label="Developer profile fields"
-              class="fieldset"
-            >
-              <fieldset class="fieldset space-y-4">
-                <legend>Publisher Identity</legend>
-                <div class="field">
-                  <label for="identifier">
-                    Publisher Identifier <span class="text-destructive">*</span>
+          <form
+            method="POST"
+            class="group space-y-5"
+            data-create-developer-profile={!isEdit ? '' : undefined}
+            data-github-login={!isEdit ? githubLogin : undefined}
+            data-account-name={!isEdit ? accountName : undefined}
+            data-account-avatar={!isEdit ? accountAvatar : undefined}
+            data-submitted-type={submitted?.type}
+          >
+            <fieldset class="fieldset" id="publisher-type">
+              <legend class="mb-3" data-variant="label">
+                Developer Type
+              </legend>
+              <div class="grid gap-2 sm:grid-cols-2">
+                {[
+                  {
+                    type: 'user',
+                    name: 'Individual',
+                    description: 'Use your GitHub username.',
+                  },
+                  {
+                    type: 'organization',
+                    name: 'Organization',
+                    description: 'Use an organization you belong to on GitHub.',
+                  },
+                ].map(({ type, name, description }) => (
+                  <label for={`type-${type}`} class="min-w-0 cursor-pointer">
+                    <span class="field" data-orientation="horizontal">
+                      <span>
+                        <strong id={`type-${type}-label`}>{name}</strong>
+                        {!isEdit && (
+                          <span id={`type-${type}-description`}>
+                            {description}
+                          </span>
+                        )}
+                      </span>
+                      <input
+                        class="input"
+                        type="radio"
+                        id={`type-${type}`}
+                        name="type"
+                        value={type}
+                        checked={publisherType === type}
+                        aria-labelledby={`type-${type}-label`}
+                        aria-describedby={
+                          isEdit
+                            ? 'developer-type-help'
+                            : `type-${type}-description`
+                        }
+                      />
+                    </span>
                   </label>
+                ))}
+              </div>
+              {isEdit && (
+                <p
+                  id="developer-type-help"
+                  class="text-sm text-muted-foreground"
+                >
+                  Changing the developer type clears GitHub verification.
+                </p>
+              )}
+            </fieldset>
+
+            <div class="field">
+              <label
+                for={
+                  showOrganizationPicker
+                    ? 'organization-identifier'
+                    : 'identifier'
+                }
+                id="publisher-identifier-label"
+              >
+                Developer ID{' '}
+                <span class="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <div class="flex items-center gap-2">
+                <div
+                  class="input-group min-w-0 flex-1"
+                  id="publisher-identifier-input"
+                  hidden={showOrganizationPicker}
+                >
+                  <span
+                    data-align="start"
+                    class="text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    /developer/
+                  </span>
                   <input
-                    class="input"
                     type="text"
                     id="identifier"
                     name="identifier"
                     required
-                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                    placeholder="my-org"
-                    value={fields?.identifier}
-                    disabled={isEdit}
-                  />
-                  {isEdit ? (
-                    <p>The ID can't be changed after it's created.</p>
-                  ) : (
-                    <p>
-                      Typically your GitHub organization or username — this is
-                      used to verify ownership if you (or someone else) later
-                      try to claim this profile.
-                    </p>
-                  )}
-                </div>
-                <div class="field">
-                  <label for="name">
-                    Publisher Name <span class="text-destructive">*</span>
-                  </label>
-                  <input
-                    class="input"
-                    type="text"
-                    id="name"
-                    name="name"
-                    required
-                    value={fields?.name}
+                    pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    value={useGithubLogin ? githubLogin : fields?.identifier}
+                    readonly={useGithubLogin}
+                    disabled={isEdit || showOrganizationPicker}
+                    aria-describedby="publisher-identifier-help"
                   />
                 </div>
-                <fieldset class="fieldset">
-                  <legend data-variant="label" class="mb-3">
-                    Publisher Type
-                  </legend>
-                  <div role="radiogroup" aria-label="Publisher type">
-                    <label for="type-user">
-                      <div
-                        role="group"
-                        class="field"
-                        data-orientation="horizontal"
-                      >
-                        <section>
-                          <h3>User</h3>
-                          <p>
-                            Publisher Identifier must match your own GitHub
-                            username.
-                          </p>
-                        </section>
-                        <input
-                          class="input"
-                          type="radio"
-                          id="type-user"
-                          name="type"
-                          value="user"
-                          checked={
-                            (fields?.type ?? DEVELOPER_TYPES[0]) === 'user'
-                          }
-                        />
-                      </div>
-                    </label>
-                    <label for="type-organization">
-                      <div
-                        role="group"
-                        class="field"
-                        data-orientation="horizontal"
-                      >
-                        <section>
-                          <h3>Organization</h3>
-                          <p>
-                            Publisher Identifier must match a GitHub
-                            organization you belong to.
-                          </p>
-                        </section>
-                        <input
-                          class="input"
-                          type="radio"
-                          id="type-organization"
-                          name="type"
-                          value="organization"
-                          checked={fields?.type === 'organization'}
-                        />
-                      </div>
-                    </label>
-                  </div>
-                </fieldset>
-                <div class="field">
-                  <label for="url" class="flex w-full items-center gap-1.5">
-                    Publisher URL
-                    {isEdit && developer!.github_url_verified && (
-                      <CircleCheck
-                        class="size-4 text-primary"
-                        title="Matches your GitHub profile's website"
-                      />
-                    )}
-                    <span class="badge ml-auto" data-variant="secondary">
-                      Optional
+                {githubOrganizations.length > 0 && (
+                  <div
+                    class="input-group min-w-0 flex-1"
+                    id="publisher-organization-select"
+                    hidden={!showOrganizationPicker}
+                  >
+                    <span
+                      data-align="start"
+                      class="text-muted-foreground"
+                      aria-hidden="true"
+                    >
+                      /developer/
                     </span>
-                  </label>
+                    <select
+                      class="select pe-8 dark:bg-transparent dark:hover:bg-transparent"
+                      name="identifier"
+                      id="organization-identifier"
+                      aria-describedby="publisher-identifier-help"
+                      disabled={!showOrganizationPicker}
+                      required
+                    >
+                      <option
+                        value=""
+                        selected={
+                          !githubOrganizations.includes(
+                            fields?.identifier ?? '',
+                          )
+                        }
+                      >
+                        Select
+                      </option>
+                      {githubOrganizations.map((org) => (
+                        <option
+                          value={org}
+                          selected={org === fields?.identifier}
+                        >
+                          {org}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {!isEdit && (
+                  <a
+                    href={reconnectUrl}
+                    class:list={[
+                      'btn hidden shrink-0',
+                      'group-has-[#type-organization:checked]:inline-flex',
+                      !githubLogin &&
+                        'group-has-[#type-user:checked]:inline-flex',
+                    ]}
+                    data-variant="outline"
+                    data-size="icon"
+                    aria-label="Refresh GitHub Access"
+                    data-tooltip={
+                      githubLogin
+                        ? 'Reconnect GitHub to refresh organizations'
+                        : 'Reconnect GitHub to refresh your account'
+                    }
+                    data-side="bottom"
+                    data-align="end"
+                  >
+                    <RefreshCw class="size-4" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+              <p id="publisher-identifier-help">
+                {isEdit
+                  ? 'This ID is part of your public profile URL and can’t be changed.'
+                  : 'This ID becomes part of your public profile URL. It can’t be changed after creation.'}
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="name">
+                Developer Name{' '}
+                <span class="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <input
+                class="input"
+                type="text"
+                id="name"
+                name="name"
+                required
+                maxlength="120"
+                aria-describedby="developer-name-help"
+                value={
+                  fields?.name ?? (publisherType === 'user' ? accountName : '')
+                }
+              />
+              <p id="developer-name-help">
+                This name appears on your public profile and extensions.
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="contact_email">
+                Developer Contact Email{' '}
+                <span class="text-destructive" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <input
+                class="input"
+                type="email"
+                id="contact_email"
+                name="contact_email"
+                autocomplete="email"
+                required
+                maxlength="254"
+                value={fields?.contact_email || user.email}
+                aria-describedby="contact-email-help"
+              />
+              <p id="contact-email-help">
+                This address is private and used only for moderation.
+              </p>
+            </div>
+
+            <div class="field-separator">
+              <hr role="separator" />
+            </div>
+
+            <fieldset class="fieldset space-y-4">
+              <legend>Optional Details</legend>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div class="field min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <label for="url" class="label">
+                      Website
+                    </label>
+                    {verifiedWebsite && (
+                      <span
+                        id="website-verification"
+                        class="inline-flex rounded-sm text-muted-foreground before:max-w-44 focus-visible:outline-2 focus-visible:outline-ring"
+                        role="img"
+                        aria-label="Saved website matches the one listed on GitHub"
+                        tabindex="0"
+                        data-tooltip="Saved website matches the one listed on GitHub"
+                        data-tooltip-wrap
+                        data-side="top"
+                        data-align="start"
+                        data-verified-url={verifiedWebsite}
+                        data-verified-type={developer?.type}
+                        hidden={
+                          withHttpsScheme(websiteValue) !== verifiedWebsite ||
+                          publisherType !== developer?.type
+                        }
+                      >
+                        <CircleCheck class="size-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
                   <div class="input-group">
                     <span data-align="start" class="text-muted-foreground">
                       https://
@@ -418,35 +532,12 @@ const reconnectUrl = buildGithubReconnectUrl(
                       type="text"
                       id="url"
                       name="url"
-                      value={stripUrlScheme(fields?.URL)}
+                      value={websiteValue}
                     />
                   </div>
                 </div>
-              </fieldset>
-
-              <div class="field-separator">
-                <hr role="separator" />
-              </div>
-
-              <fieldset class="fieldset space-y-4">
-                <legend>Public Profile</legend>
-                <p>
-                  Shown on your public developer page at
-                  {developer
-                    ? ` /developer/${developer.identifier}`
-                    : ' /developer/<your-identifier>'}
-                  .
-                </p>
-                <div class="field">
-                  <label
-                    for="avatar_url"
-                    class="flex w-full items-center gap-1.5"
-                  >
-                    Avatar/Logo URL
-                    <span class="badge ml-auto" data-variant="secondary">
-                      Optional
-                    </span>
-                  </label>
+                <div class="field min-w-0">
+                  <label for="avatar_url">Avatar or Logo URL</label>
                   <div class="input-group">
                     <span data-align="start" class="text-muted-foreground">
                       https://
@@ -455,60 +546,20 @@ const reconnectUrl = buildGithubReconnectUrl(
                       type="text"
                       id="avatar_url"
                       name="avatar_url"
-                      value={stripUrlScheme(
-                        fields?.avatar_url ??
-                          (!isEdit ? user.picture || undefined : undefined),
-                      )}
+                      value={
+                        fields
+                          ? stripUrlScheme(fields.avatar_url)
+                          : publisherType === 'user'
+                            ? accountAvatar
+                            : ''
+                      }
                     />
                   </div>
-                  {!isEdit && user.picture && (
-                    <p>
-                      Defaults to your GitHub avatar — change or clear it if
-                      you'd rather use something else.
-                    </p>
-                  )}
                 </div>
-              </fieldset>
-
-              <div class="field-separator">
-                <hr role="separator" />
               </div>
+            </fieldset>
 
-              <fieldset class="fieldset space-y-4">
-                <legend>Private Contact</legend>
-                <div class="field">
-                  <label
-                    for="contact_email"
-                    class="flex w-full items-center gap-1.5"
-                  >
-                    Contact Email
-                    <span class="badge ml-auto" data-variant="secondary">
-                      Optional
-                    </span>
-                  </label>
-                  <input
-                    class="input"
-                    type="email"
-                    id="contact_email"
-                    name="contact_email"
-                    value={
-                      fields?.contact_email ??
-                      (!isEdit ? user.email || undefined : undefined)
-                    }
-                  />
-                  <p>
-                    Never shown publicly — only visible to FOSSBilling
-                    moderators, in case they need to reach you about this
-                    profile or its extensions.
-                    {!isEdit &&
-                      user.email &&
-                      " Defaults to your GitHub account email — change it if you'd rather use something else."}
-                  </p>
-                </div>
-              </fieldset>
-            </div>
-
-            <div class="flex gap-3">
+            <div class="flex flex-wrap gap-3">
               <button type="submit" class="btn">
                 {isEdit ? 'Save Changes' : 'Create Developer Profile'}
               </button>
@@ -528,15 +579,24 @@ const reconnectUrl = buildGithubReconnectUrl(
         </header>
         <section class="space-y-3">
           <p class="text-sm text-muted-foreground">
-            Generate a one-time link to hand this profile to a different
-            account. It works once and expires after 24 hours — generating a new
-            link invalidates any earlier one for this profile.
+            Create a single-use link that expires after 24 hours. When the
+            recipient accepts it, they take ownership of this profile and its
+            extensions. You lose access to manage them.
+          </p>
+          <p class="text-sm text-muted-foreground">
+            Approval and GitHub verification are cleared, and pending extension
+            submissions need to be resubmitted. The new owner can see and change
+            the profile’s contact email.
           </p>
 
           {transferResult && (
             <div class="rounded-md border px-4 py-3 text-sm space-y-2">
               <p class="font-medium">
-                Share this link with the new owner — it won't be shown again:
+                Copy this link now and share it only with the intended new
+                owner.
+              </p>
+              <p class="text-muted-foreground">
+                Any signed-in account without a developer profile can use it.
               </p>
               <div class="input-group">
                 <input
@@ -565,8 +625,14 @@ const reconnectUrl = buildGithubReconnectUrl(
               </p>
             </div>
           )}
+          {pendingTransfer && (
+            <p class="text-sm text-muted-foreground">
+              {!transferResult && 'A transfer link is active. '}
+              Replacing the link invalidates it.
+            </p>
+          )}
 
-          <div class="flex gap-3">
+          <div class="flex flex-wrap gap-3">
             <form method="POST">
               <input type="hidden" name="intent" value="transfer-initiate" />
               <button
@@ -576,7 +642,7 @@ const reconnectUrl = buildGithubReconnectUrl(
                 data-variant="outline"
               >
                 {pendingTransfer
-                  ? 'Re-generate Transfer Link'
+                  ? 'Replace Transfer Link'
                   : 'Generate Transfer Link'}
               </button>
             </form>
@@ -588,7 +654,7 @@ const reconnectUrl = buildGithubReconnectUrl(
                   data-size="sm"
                   data-variant="ghost"
                 >
-                  Revoke Pending Link
+                  Revoke Transfer Link
                 </button>
               </form>
             )}
@@ -607,16 +673,15 @@ const reconnectUrl = buildGithubReconnectUrl(
         <section class="space-y-3">
           {extensions.length > 0 ? (
             <p class="text-sm text-muted-foreground">
-              You have {extensions.length} extension
-              {extensions.length === 1 ? '' : 's'} under this profile. Transfer
-              ownership or remove them before deleting it.
+              This profile has {extensions.length} attached extension
+              {extensions.length === 1 ? '' : 's'}. It can be deleted only after
+              all extensions have been removed.
             </p>
           ) : (
             <>
               <p class="text-sm text-muted-foreground">
-                Permanently deletes your publisher identity (name, contact info)
-                and its public page. This can't be undone, and the public
-                identifier may be used by someone else afterward.
+                Deleting this profile permanently removes its details and public
+                page. Someone else may use the Developer ID afterward.
               </p>
               <button
                 type="button"
@@ -629,8 +694,8 @@ const reconnectUrl = buildGithubReconnectUrl(
               </button>
               <ConfirmDeleteDialog
                 id="delete-developer-profile"
-                title="Delete developer profile"
-                description="Permanently deletes your publisher identity and its public page. This can't be undone, and the public identifier may be used by someone else afterward."
+                title="Delete Developer Profile"
+                description="Deleting this profile permanently removes its details and public page. Someone else may use the Developer ID afterward."
                 confirmText={developer!.identifier}
                 intentField={{ name: 'intent', value: 'delete' }}
                 submitLabel="Delete Developer Profile"
@@ -641,11 +706,7 @@ const reconnectUrl = buildGithubReconnectUrl(
       </div>
     )}
 
-    {/* transfer-initiate re-renders this page directly rather than
-    redirecting (the token must never appear in a URL), so a #transfer-ownership
-    URL fragment was the zero-JS way to scroll to the generated link — but
-    that leaves the fragment sitting in the address bar afterward.
-    scrollIntoView keeps the URL clean instead. */}
+    {/* Bring the newly generated link into view after the form submission. */}
     <script is:inline define:vars={{ generated: Boolean(transferResult) }}>
       if (generated) {
         document.getElementById('transfer-ownership').scrollIntoView();
@@ -653,3 +714,221 @@ const reconnectUrl = buildGithubReconnectUrl(
     </script>
   </div>
 </Base>
+
+<script>
+  import { isSafeHttpUrl } from '@/lib/safe-url';
+  import { stripUrlScheme, withHttpsScheme } from '@/lib/url-prefix';
+
+  const websiteVerification = document.querySelector<HTMLElement>(
+    '#website-verification',
+  );
+  const editForm = websiteVerification?.closest('form');
+  const websiteInput = editForm?.querySelector<HTMLInputElement>('#url');
+  if (websiteVerification && editForm && websiteInput) {
+    const syncWebsiteVerification = () => {
+      const selectedType = editForm.querySelector<HTMLInputElement>(
+        'input[name="type"]:checked',
+      );
+      websiteVerification.hidden =
+        withHttpsScheme(websiteInput.value) !==
+          websiteVerification.dataset.verifiedUrl ||
+        selectedType?.value !== websiteVerification.dataset.verifiedType;
+    };
+    websiteInput.addEventListener('input', syncWebsiteVerification);
+    editForm
+      .querySelector('#publisher-type')
+      ?.addEventListener('change', syncWebsiteVerification);
+    syncWebsiteVerification();
+  }
+
+  type GithubProfile = {
+    name?: unknown;
+    blog?: unknown;
+    avatar_url?: unknown;
+  };
+
+  async function getGithubProfile(
+    type: 'users' | 'orgs',
+    handle: string,
+    signal?: AbortSignal,
+  ): Promise<GithubProfile | null> {
+    try {
+      const response = await fetch(
+        `https://api.github.com/${type}/${encodeURIComponent(handle)}`,
+        { credentials: 'omit', referrerPolicy: 'no-referrer', signal },
+      );
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function urlSuggestion(value: unknown) {
+    const url = typeof value === 'string' ? withHttpsScheme(value) : undefined;
+    return isSafeHttpUrl(url) ? stripUrlScheme(url) : '';
+  }
+
+  const form = document.querySelector<HTMLFormElement>(
+    '[data-create-developer-profile]',
+  );
+  const typeField = form?.querySelector('#publisher-type');
+  const organization =
+    form?.querySelector<HTMLInputElement>('#type-organization');
+  const input = form?.querySelector<HTMLInputElement>('#identifier');
+  const nameInput = form?.querySelector<HTMLInputElement>('#name');
+  const urlInput = form?.querySelector<HTMLInputElement>('#url');
+  const avatarInput = form?.querySelector<HTMLInputElement>('#avatar_url');
+  const inputGroup = form?.querySelector<HTMLElement>(
+    '#publisher-identifier-input',
+  );
+  const label = form?.querySelector<HTMLLabelElement>(
+    '#publisher-identifier-label',
+  );
+  const selectGroup = form?.querySelector<HTMLElement>(
+    '#publisher-organization-select',
+  );
+  const select = selectGroup?.querySelector('select');
+
+  if (
+    form &&
+    typeField &&
+    organization &&
+    input &&
+    nameInput &&
+    urlInput &&
+    avatarInput &&
+    inputGroup &&
+    label
+  ) {
+    const githubLogin = form.dataset.githubLogin ?? '';
+    const accountAvatar = form.dataset.accountAvatar ?? '';
+    let currentType: 'user' | 'organization' = organization.checked
+      ? 'organization'
+      : 'user';
+    const publisherFields = {
+      user: {
+        identifier: '',
+        name: form.dataset.accountName ?? '',
+        url: '',
+        avatar: accountAvatar,
+      },
+      organization: {
+        identifier: '',
+        name: '',
+        url: '',
+        avatar: '',
+      },
+    };
+
+    const detailInputs = {
+      name: nameInput,
+      url: urlInput,
+      avatar: avatarInput,
+    };
+    const detailFields = ['name', 'url', 'avatar'] as const;
+    type DetailField = (typeof detailFields)[number];
+    type Suggestions = Partial<Record<DetailField, string>>;
+    const editedFields = {
+      user: new Set<DetailField>(),
+      organization: new Set<DetailField>(),
+    };
+    const initialSuggestions = {
+      name:
+        currentType === 'user'
+          ? publisherFields.user.name
+          : (select?.value ?? ''),
+      url: '',
+      avatar: currentType === 'user' ? accountAvatar : '',
+    };
+    for (const field of detailFields) {
+      if (detailInputs[field].value !== initialSuggestions[field]) {
+        editedFields[currentType].add(field);
+      }
+      detailInputs[field].addEventListener('input', () => {
+        editedFields[currentType].add(field);
+      });
+    }
+
+    const updateSuggestions = (
+      type: typeof currentType,
+      suggestions: Suggestions,
+    ) => {
+      for (const field of detailFields) {
+        const suggestion = suggestions[field];
+        if (suggestion === undefined || editedFields[type].has(field)) continue;
+        publisherFields[type][field] = suggestion;
+        if (currentType === type) detailInputs[field].value = suggestion;
+      }
+    };
+
+    let canPrefillIndividualProfile =
+      Boolean(githubLogin) && form.dataset.submittedType !== 'user';
+    const prefillIndividualProfile = async () => {
+      if (!canPrefillIndividualProfile || currentType !== 'user') return;
+
+      canPrefillIndividualProfile = false;
+      const profile = await getGithubProfile('users', githubLogin);
+      if (!profile) return;
+
+      updateSuggestions('user', {
+        url: urlSuggestion(profile.blog) || undefined,
+        avatar: urlSuggestion(profile.avatar_url) || undefined,
+      });
+    };
+
+    const updatePublisherFields = () => {
+      publisherFields[currentType] = {
+        identifier: input.value,
+        name: nameInput.value,
+        url: urlInput.value,
+        avatar: avatarInput.value,
+      };
+      currentType = organization.checked ? 'organization' : 'user';
+      const fields = publisherFields[currentType];
+      const useGithubLogin = currentType === 'user' && Boolean(githubLogin);
+      input.value = useGithubLogin ? githubLogin : fields.identifier;
+      nameInput.value = fields.name;
+      urlInput.value = fields.url;
+      avatarInput.value = fields.avatar;
+      input.readOnly = useGithubLogin;
+      const showPicker = organization.checked && Boolean(select);
+      inputGroup.hidden = showPicker;
+      input.disabled = showPicker;
+      if (selectGroup && select) {
+        selectGroup.hidden = !showPicker;
+        select.disabled = !showPicker;
+      }
+      label.htmlFor = showPicker && select ? select.id : input.id;
+      void prefillIndividualProfile();
+    };
+
+    typeField.addEventListener('change', updatePublisherFields);
+    if (select) {
+      let organizationLookup: AbortController | undefined;
+      select.addEventListener('change', async () => {
+        organizationLookup?.abort();
+        const handle = select.value;
+        updateSuggestions('organization', {
+          name: handle,
+          url: '',
+          avatar: '',
+        });
+        if (!handle) return;
+
+        const request = new AbortController();
+        organizationLookup = request;
+        const profile = await getGithubProfile('orgs', handle, request.signal);
+        if (!profile || request.signal.aborted) return;
+
+        const name =
+          typeof profile.name === 'string' ? profile.name.trim() : '';
+        updateSuggestions('organization', {
+          name: name && name.length <= nameInput.maxLength ? name : handle,
+          url: urlSuggestion(profile.blog),
+          avatar: urlSuggestion(profile.avatar_url),
+        });
+      });
+    }
+    updatePublisherFields();
+  }
+</script>

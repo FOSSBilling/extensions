@@ -1,12 +1,13 @@
 ---
 interface Props {
   value?: string;
+  label?: string;
 }
-const { value } = Astro.props;
+const { value, label = 'Source URL' } = Astro.props;
 ---
 
 <label class="grid gap-2 text-sm font-medium">
-  Source URL
+  {label}
   <input
     class="input w-full"
     type="url"

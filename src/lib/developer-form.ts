@@ -21,7 +21,12 @@ export function buildDeveloperProfile(
   const identifier =
     existingDeveloper?.identifier ?? str('identifier').toLowerCase();
   if (!identifier) {
-    throw new DeveloperValidationError('Publisher Identifier is required.');
+    throw new DeveloperValidationError('Developer ID is required.');
+  }
+
+  const contactEmail = str('contact_email');
+  if (!contactEmail) {
+    throw new DeveloperValidationError('Developer Contact Email is required.');
   }
 
   return {
@@ -30,6 +35,6 @@ export function buildDeveloperProfile(
     name: str('name'),
     URL: withHttpsScheme(str('url')),
     avatar_url: withHttpsScheme(str('avatar_url')),
-    contact_email: str('contact_email') || undefined,
+    contact_email: contactEmail,
   };
 }

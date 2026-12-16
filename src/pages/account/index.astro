@@ -13,15 +13,39 @@ import {
 } from '@/lib/extensions-data';
 import { buildGithubReconnectUrl } from '@/lib/oauth';
 import type { PendingDeveloperClaim } from '@/lib/api/client';
-import { CircleAlert } from '@lucide/astro';
+import { Check, CircleAlert, Pencil, RefreshCw, X } from '@lucide/astro';
 import ProfileTrustBadge from '@/components/ProfileTrustBadge.astro';
 import DeveloperAvatar from '@/components/DeveloperAvatar.astro';
+import AccountExtensions from '@/components/AccountExtensions.astro';
+import { setFlash } from '@/lib/flash';
+import { formString } from '@/lib/form';
 import { takeReverifyCooldown } from '@/lib/reverify-cooldown';
 
 const env = Astro.locals.env;
 const guard = await requireUser(Astro, env);
 if (guard instanceof Response) return guard;
 const user = guard;
+const api = createApiClient(env, user.sub);
+const accountName = user.account.display_name || user.name;
+let displayName = user.account.display_name ?? '';
+let displayNameError: string | undefined;
+if (Astro.request.method === 'POST') {
+  try {
+    displayName = formString(await Astro.request.formData(), 'display_name');
+    await api.updateUserProfile(displayName || null);
+    await setFlash(Astro, env.sessionSecret, {
+      title: 'Display Name Updated',
+    });
+    return Astro.redirect('/account', 303);
+  } catch (cause) {
+    displayNameError =
+      cause instanceof ApiRequestError
+        ? getApiErrorMessage(cause)
+        : 'Unable to update your display name right now.';
+  }
+}
+const editingName =
+  Boolean(displayNameError) || Astro.url.searchParams.get('edit') === 'name';
 const moderator = user.account.is_moderator;
 const githubLinked = user.account.github_linked;
 const ownerReadOptions = { failSoft: false } as const;
@@ -46,8 +70,6 @@ const developerError =
       : 'Unable to load your developer profile right now.'
     : null;
 
-const api = createApiClient(env, user.sub);
-
 let myClaims: PendingDeveloperClaim[] = [];
 let claimsError: string | null = null;
 if (!developer && !developerError) {
@@ -60,24 +82,11 @@ if (!developer && !developerError) {
         : 'Unable to load your claims right now.';
   }
 }
-// listMyClaims returns newest first; approved claims transfer ownership
-// immediately (developer becomes truthy), so only pending/rejected ever
-// surface here.
-const latestClaim = myClaims[0];
-// A user can only ever own one developer profile, so a pending claim (which
-// may still be approved and transfer ownership at any time) blocks starting
-// a separate one from scratch — checked across all claims, not just
-// latestClaim, since claim() doesn't prevent pending claims on multiple ids.
+// Keep cancellation available when an older pending claim blocks creation.
 const pendingClaim = myClaims.find((c) => c.status === 'pending');
-// Prefer showing the pending claim over a newer non-pending one — otherwise
-// an older pending claim (Create hidden because of it) could have no
-// visible cancel action if a newer claim on a different id was rejected
-// since, leaving the page with no way to proceed.
-const displayClaim = pendingClaim ?? latestClaim;
+const displayClaim = pendingClaim ?? myClaims[0];
 
-// The cookie outlives the cooldown itself (it must survive reads across
-// retries), so an expired-but-still-present timestamp has to be normalized
-// to 0 here — the template treats any non-zero value as an active cooldown.
+// The cooldown cookie can still exist after the wait has ended.
 const rawReverifyCooldownUntil = await takeReverifyCooldown(
   Astro.cookies,
   Astro.locals.env.sessionSecret,
@@ -85,43 +94,108 @@ const rawReverifyCooldownUntil = await takeReverifyCooldown(
 const reverifyCooldownUntil =
   rawReverifyCooldownUntil > Date.now() ? rawReverifyCooldownUntil : 0;
 
-// The refresh banner is a recovery action, not a standing CTA — show it
-// only on a stored mismatch or while a claim is pending and may hit
-// GITHUB_MISMATCH. (A rejected claim is terminal, so it doesn't qualify.)
-// Re-verify can't fix stale snapshots, only a re-link can.
+// Reconnecting refreshes the GitHub membership snapshot used for verification.
 const showOrgRefreshBanner =
   githubLinked &&
   (developer?.github_org_verified === false || pendingClaim != null);
 
-// After linking GitHub, send the user back through our own OIDC login
-// (rather than stranding them on auth's own /account page) so the ID token
-// is re-issued with the freshly linked github_login/github_orgs claims and
-// upsertUser refreshes our local copy — otherwise the reconnect banner keeps
-// showing until the next unrelated login.
 const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
 ---
 
-<Base title="Your Account — FOSSBilling Extensions">
-  <div class="max-w-3xl mx-auto space-y-8">
+<Base
+  title="Your Account — FOSSBilling Extensions"
+  mainClass="px-[clamp(1rem,3vw,2rem)]! py-6 sm:py-10"
+>
+  <div class="mx-auto max-w-3xl space-y-5 sm:space-y-6">
     <Breadcrumb current="Your Account" />
-    <header class="flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
+    <header class="flex flex-wrap items-center justify-between gap-3 sm:justify-start sm:gap-x-6">
+      <div class="flex min-w-0 items-center gap-3">
         <DeveloperAvatar avatarUrl={user.picture} type="user" size="sm" idp />
-        <div>
-          <h1 class="text-2xl font-semibold tracking-tight">{user.name}</h1>
+        <div class="min-w-0 wrap-anywhere">
+          <div id="account-name" hidden={editingName}>
+            <div class="flex items-center gap-1.5">
+              <h1 class="min-w-0 text-2xl font-semibold tracking-tight">
+                {accountName}
+              </h1>
+              <a
+                id="edit-account-name"
+                href="/account?edit=name"
+                class="btn shrink-0 text-muted-foreground/85 hover:text-foreground focus-visible:text-foreground"
+                data-variant="ghost"
+                data-size="icon-sm"
+                aria-label="Edit Display Name"
+                title="Edit Display Name"
+              >
+                <Pencil class="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <form
+            id="account-name-editor"
+            method="POST"
+            action="/account"
+            hidden={!editingName}
+          >
+            <h1 class="sr-only">Edit Display Name</h1>
+            <div class="flex items-center gap-1">
+              <label for="display-name" class="sr-only">
+                Display Name
+              </label>
+              <input
+                class="input h-8 w-52 min-w-0"
+                type="text"
+                id="display-name"
+                name="display_name"
+                placeholder={user.name}
+                value={displayName}
+                aria-describedby={
+                  displayNameError
+                    ? 'display-name-error display-name-help'
+                    : 'display-name-help'
+                }
+              />
+              <button
+                type="submit"
+                class="btn shrink-0"
+                data-size="icon-sm"
+                aria-label="Save Display Name"
+                title="Save Display Name"
+              >
+                <Check class="size-4" aria-hidden="true" />
+              </button>
+              <a
+                id="cancel-account-name"
+                href="/account"
+                class="btn shrink-0"
+                data-variant="ghost"
+                data-size="icon-sm"
+                aria-label="Cancel Editing"
+                title="Cancel Editing"
+              >
+                <X class="size-4" aria-hidden="true" />
+              </a>
+            </div>
+            <span id="display-name-help" class="sr-only">
+              Leave blank to use your sign-in name.
+            </span>
+            {displayNameError && (
+              <p
+                id="display-name-error"
+                class="mt-1 text-sm text-destructive"
+                role="alert"
+              >
+                {displayNameError}
+              </p>
+            )}
+          </form>
           <p class="text-muted-foreground text-sm">{user.email}</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <a href="/account/profile" class="btn" data-variant="outline">
-          Your Profile
+      {moderator && (
+        <a href="/account/admin" class="btn" data-variant="outline">
+          Admin
         </a>
-        {moderator && (
-          <a href="/account/admin" class="btn" data-variant="outline">
-            Admin
-          </a>
-        )}
-      </div>
+      )}
     </header>
 
     {!githubLinked ? (
@@ -145,7 +219,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     ) : (
       showOrgRefreshBanner && (
         <div class="alert">
-          <h2>GitHub organization access</h2>
+          <h2>GitHub Organization Access</h2>
           <section>
             Missing an organization when creating a developer profile or claim?
             GitHub only sends the organizations granted to the FOSSBilling OAuth
@@ -159,7 +233,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
               data-size="sm"
               data-variant="outline"
             >
-              Refresh GitHub organization access
+              Refresh GitHub Organization Access
             </a>
           </footer>
         </div>
@@ -169,7 +243,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
     <!-- overflow-visible: basecoat's .card sets overflow-hidden (to clip a
          first/last-child image to its rounded corners, not relevant here)
          which otherwise clips ProfileTrustBadge's/Re-verify's tooltips. -->
-    <section class="card overflow-visible">
+    <section class="card min-w-0 overflow-visible" data-size="sm">
       <header class="flex items-center justify-between">
         <h2 class="font-semibold">Developer Profile</h2>
         {developerError || claimsError ? null : developer ? (
@@ -201,64 +275,67 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
           <p class="text-sm text-destructive">{claimsError}</p>
         ) : developer ? (
           <div class="space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div class="flex items-center gap-4">
-                <DeveloperAvatar
-                  avatarUrl={developer.avatar_url}
-                  type={developer.type}
-                />
-                <div class="flex-1">
-                  <p class="font-medium flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-3">
+              <DeveloperAvatar
+                avatarUrl={developer.avatar_url}
+                type={developer.type}
+              />
+              <div class="min-w-0 wrap-anywhere">
+                <div class="relative flex flex-wrap items-center gap-1.5 font-medium [&_[data-tooltip-wrap]]:static [&_[data-tooltip-wrap]]:before:max-w-48">
+                  <a
+                    href={`/developer/${developer.identifier}`}
+                    class="min-w-0 rounded-sm underline decoration-muted-foreground/50 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
+                  >
                     {developer.name}
+                  </a>
+                  <div class="flex shrink-0 items-center gap-1">
                     <ProfileTrustBadge
                       approved={developer.approved}
                       githubOrgVerified={developer.github_org_verified}
                       githubVerifiedAt={developer.github_verified_at}
+                      wrap
                     />
-                  </p>
-                  <p class="text-sm text-muted-foreground">
-                    {developer.identifier}
-                  </p>
+                    <form
+                      method="POST"
+                      action="/account/developer/reverify"
+                      data-reverify-form
+                      data-cooldown-until={reverifyCooldownUntil || undefined}
+                    >
+                      <button
+                        type="submit"
+                        class:list={[
+                          'btn group',
+                          developer.github_org_verified !== false &&
+                            'text-muted-foreground hover:text-foreground focus-visible:text-foreground',
+                        ]}
+                        disabled={reverifyCooldownUntil > 0}
+                        aria-label={
+                          reverifyCooldownUntil > 0
+                            ? 'Re-verify unavailable temporarily'
+                            : 'Re-verify GitHub Identity'
+                        }
+                        data-size="icon-xs"
+                        data-variant={
+                          developer.github_org_verified === false
+                            ? 'primary'
+                            : 'ghost'
+                        }
+                        data-tooltip="Recheck your GitHub identity and website"
+                        data-tooltip-wrap
+                        data-side="bottom"
+                        data-align="start"
+                      >
+                        <RefreshCw
+                          class="motion-safe:group-aria-busy:animate-spin"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </form>
+                  </div>
                 </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <a
-                  href={`/developer/${developer.identifier}`}
-                  class="btn"
-                  data-size="sm"
-                  data-variant="outline"
-                >
-                  View Public Profile
-                </a>
-                <form
-                  method="POST"
-                  action="/account/developer/reverify"
-                  data-reverify-form
-                  data-cooldown-until={reverifyCooldownUntil || undefined}
-                >
-                  <button
-                    type="submit"
-                    class="btn"
-                    disabled={reverifyCooldownUntil > 0}
-                    aria-label={
-                      reverifyCooldownUntil > 0
-                        ? 'Re-verify unavailable temporarily'
-                        : 'Re-verify'
-                    }
-                    data-size="sm"
-                    data-variant={
-                      developer.github_org_verified === false
-                        ? 'primary'
-                        : 'ghost'
-                    }
-                    data-tooltip="Check GitHub verification now"
-                    data-side="bottom"
-                  >
-                    {reverifyCooldownUntil > 0
-                      ? 'Try again shortly'
-                      : 'Re-verify'}
-                  </button>
-                </form>
+                <p class="text-sm text-muted-foreground">
+                  {developer.identifier}
+                </p>
               </div>
             </div>
             {developer.github_org_verified === false && (
@@ -267,8 +344,8 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
                 <section>
                   Your linked GitHub identity no longer matches this profile.
                   This doesn't affect your extensions or ownership — it's only
-                  shown to moderators as a trust signal. Re-verify if this
-                  should still match (e.g. you rejoined the organization).
+                  shown to moderators as a trust signal. Use the refresh icon to
+                  check again after reconnecting GitHub.
                 </section>
               </div>
             )}
@@ -292,7 +369,7 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
               )}
             </p>
             {displayClaim.status === 'pending' && (
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <p class="text-muted-foreground text-sm">
                   You can't create a separate profile while this claim is
                   pending.
@@ -322,84 +399,13 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
       </section>
     </section>
 
-    <section id="your-extensions" class="card scroll-mt-22">
-      <header class="flex items-center justify-between">
-        <h2 class="font-semibold">Your Extensions</h2>
-        <a href="/account/extensions/new" class="btn" data-size="sm">
-          Submit New Extension
-        </a>
-      </header>
-      <section>
-        {ownedExtensionsError ? (
-          <p class="text-sm text-destructive">{ownedExtensionsError}</p>
-        ) : ownedExtensions.length === 0 ? (
-          <p class="text-muted-foreground text-sm">
-            You don't have any extensions yet.
-          </p>
-        ) : (
-          <ul class="divide-y divide-border">
-            {ownedExtensions.map((ext) => {
-              // last_review is just the most recent decision on an edit,
-              // independent of whether the original content is still live
-              // — a rejected edit doesn't take the extension down, so only
-              // "rejected with nothing ever published" gets the destructive
-              // treatment. Otherwise it's the older content still serving,
-              // with its last review shown as historical context.
-              const rejectedEdit =
-                !ext.pending_revision && ext.last_review?.status === 'rejected';
-              const rejectedNeverPublished = rejectedEdit && !ext.published;
-              return (
-                <li class="py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <a
-                      href={`/extension/${ext.identifier}`}
-                      class="font-medium hover:underline underline-offset-4"
-                    >
-                      {ext.published?.name ?? ext.identifier}
-                    </a>
-                    <p class="text-sm text-muted-foreground">
-                      {ext.published
-                        ? `v${ext.published.version}`
-                        : ext.identifier}
-                    </p>
-                    {rejectedEdit && ext.last_review?.review_note && (
-                      <p
-                        class={`text-sm mt-1 ${rejectedNeverPublished ? 'text-destructive' : 'text-muted-foreground'}`}
-                      >
-                        {ext.last_review.review_note}
-                      </p>
-                    )}
-                  </div>
-                  <div class="flex items-center gap-2">
-                    {ext.pending_revision ? (
-                      <span class="badge" data-variant="secondary">
-                        Pending
-                      </span>
-                    ) : rejectedNeverPublished ? (
-                      <span class="badge" data-variant="destructive">
-                        Rejected
-                      </span>
-                    ) : rejectedEdit ? (
-                      <span class="badge" data-variant="secondary">
-                        Last review rejected
-                      </span>
-                    ) : null}
-                    <a
-                      href={`/extension/${ext.identifier}`}
-                      class="btn"
-                      data-size="sm"
-                      data-variant="outline"
-                    >
-                      Manage
-                    </a>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-    </section>
+    {(developer || developerError) && (
+      <AccountExtensions
+        extensions={ownedExtensions}
+        error={ownedExtensionsError}
+        canSubmit={Boolean(developer)}
+      />
+    )}
 
     <div class="text-center">
       <a href="/account/delete" class="text-sm text-destructive">
@@ -410,6 +416,46 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
 </Base>
 
 <script>
+  const nameDisplay = document.querySelector<HTMLElement>('#account-name');
+  const nameEditor = document.querySelector<HTMLFormElement>(
+    '#account-name-editor',
+  );
+  const editName =
+    document.querySelector<HTMLAnchorElement>('#edit-account-name');
+  const cancelName = document.querySelector<HTMLAnchorElement>(
+    '#cancel-account-name',
+  );
+  const nameInput = document.querySelector<HTMLInputElement>('#display-name');
+
+  if (nameDisplay && nameEditor && editName && cancelName && nameInput) {
+    const openedOnLoad = !nameEditor.hidden;
+    if (openedOnLoad) nameInput.focus();
+
+    editName.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
+      event.preventDefault();
+      nameDisplay.hidden = true;
+      nameEditor.hidden = false;
+      nameInput.select();
+      nameInput.focus();
+    });
+    cancelName.addEventListener('click', (event) => {
+      if (openedOnLoad) return;
+      event.preventDefault();
+      nameEditor.reset();
+      nameEditor.hidden = true;
+      nameDisplay.hidden = false;
+      editName.focus();
+    });
+    nameEditor.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancelName.click();
+      }
+    });
+  }
+
   const form = document.querySelector<HTMLFormElement>('[data-reverify-form]');
   const button = form?.querySelector<HTMLButtonElement>(
     'button[type="submit"]',
@@ -417,26 +463,24 @@ const reconnectUrl = buildGithubReconnectUrl(Astro.url.origin, '/account');
 
   if (form && button) {
     const cooldownUntil = Number(form.dataset.cooldownUntil ?? 0);
-    if (cooldownUntil > Date.now()) {
-      button.disabled = true;
-      window.setTimeout(() => {
-        button.disabled = false;
-        button.textContent = 'Re-verify';
-        button.setAttribute('aria-label', 'Re-verify');
-      }, cooldownUntil - Date.now());
+    if (cooldownUntil) {
+      window.setTimeout(
+        () => {
+          button.disabled = false;
+          button.setAttribute('aria-label', 'Re-verify GitHub Identity');
+        },
+        Math.max(0, cooldownUntil - Date.now()),
+      );
     }
 
-    let submitting = false;
     form.addEventListener('submit', (event) => {
-      if (submitting || cooldownUntil > Date.now()) {
+      if (button.disabled) {
         event.preventDefault();
         return;
       }
 
-      submitting = true;
       button.disabled = true;
-      button.textContent = 'Re-verifying…';
-      button.setAttribute('aria-label', 'Re-verifying GitHub account');
+      button.setAttribute('aria-label', 'Re-verifying GitHub identity');
       button.setAttribute('aria-busy', 'true');
     });
   }
