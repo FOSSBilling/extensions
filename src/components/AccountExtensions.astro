@@ -82,9 +82,7 @@ const { extensions, error, canSubmit = false } = Astro.props;
                   label={ext.published ? 'Update Rejected' : 'Rejected'}
                 />
               ) : (
-                !ext.published && (
-                  <StatusBadge status="never-published" label="Draft" />
-                )
+                !ext.published && <StatusBadge status="never-published" />
               )}
             </div>
             <ChevronRight

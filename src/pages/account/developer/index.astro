@@ -168,13 +168,13 @@ const reconnectUrl = buildGithubReconnectUrl(
     <Breadcrumb current={pageTitle} parents={[accountBreadcrumb]} />
     <header class="space-y-2">
       <h1 class="text-2xl font-semibold tracking-tight">{pageTitle}</h1>
-      <p class="text-sm text-muted-foreground">
-        {isEdit
-          ? 'Changes take effect when you save.'
-          : 'Create a public profile to submit extensions to the directory.'}
-        {developer?.approved &&
-          ' Editing this profile clears its approval until a moderator reviews it again.'}
-      </p>
+      {(!isEdit || developer?.approved) && (
+        <p class="text-sm text-muted-foreground">
+          {isEdit
+            ? 'Editing this profile clears its approval until a moderator reviews it again.'
+            : 'Create a public profile to submit extensions to the directory.'}
+        </p>
+      )}
     </header>
 
     {!isEdit && myClaims.length > 0 && (
