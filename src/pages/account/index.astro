@@ -27,7 +27,7 @@ if (guard instanceof Response) return guard;
 const user = guard;
 const api = createApiClient(env, user.sub);
 const accountName = user.account.display_name || user.name;
-let displayName = accountName;
+let displayName = user.account.display_name ?? '';
 let displayNameError: string | undefined;
 if (Astro.request.method === 'POST') {
   try {
