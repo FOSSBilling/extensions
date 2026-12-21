@@ -461,7 +461,7 @@ export type UserIdentityInput = {
 export type GithubIdentity = {
   github_login: string | null;
   /**
-   * GitHub organization handles from the caller's current membership snapshot. Null means the snapshot is unavailable or expired.
+   * GitHub organization handles from the caller's last stored membership snapshot. Null means there is no linked GitHub login or the snapshot is unavailable or expired.
    */
   github_orgs: Array<string> | null;
 };
@@ -1415,7 +1415,7 @@ export type GetUsersMeGithubError =
 
 export type GetUsersMeGithubResponses = {
   /**
-   * The caller's GitHub login and current organization memberships
+   * The caller's linked GitHub login and stored organization snapshot
    */
   200: {
     result: GithubIdentity;
