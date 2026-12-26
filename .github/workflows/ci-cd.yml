@@ -113,7 +113,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
-    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
+    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@812ff7505209ce8d7efc4f0e0ef277812bcfd486 # main
     with:
       mode: preview
       node-version: '26'
@@ -188,7 +188,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
-    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@fbced38ae85b6b1ec07b8c225eeb4aa195535c2a # main
+    uses: FOSSBilling/.workflows/.github/workflows/cloudflare-workers.yml@812ff7505209ce8d7efc4f0e0ef277812bcfd486 # main
     with:
       mode: production
       node-version: '26'
